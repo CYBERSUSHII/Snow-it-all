@@ -1,0 +1,1848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snow Forecast</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0a0f1a;color:#e5e7eb}
+  header{background:linear-gradient(180deg,#0b2a5a,#0ea5e9);padding:18px 14px;text-align:center;position:sticky;top:0;z-index:50}
+  header h1{font-size:26px;text-transform:uppercase;line-height:1.1}
+  header p{font-size:12px;opacity:.9;margin-top:6px}
+  nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+  nav button{background:#1e293b;color:white;padding:9px 14px;border-radius:999px;font-weight:700;font-size:13px;border:1px solid #2a364a;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px}
+  nav button.active{background:white;color:#0f172a}
+  nav button.loading{opacity:.6;cursor:wait}
+  .wrap{max-width:920px;margin:0 auto;padding:14px}
+  .page{display:none}
+  .page.show{display:block}
+  .card{background:#111827;border:1px solid #2a364a;border-radius:20px;padding:16px;margin-bottom:12px}
+  .card p,.card li{color:#cbd5e1;line-height:1.5;font-size:14px}
+  .card h2{font-size:18px;margin-bottom:10px}
+  .card h3{font-size:15px;margin-bottom:6px}
+  .notice{background:#fbbf24;color:#111827;border-radius:12px;padding:12px;margin-bottom:12px}
+  .big{font-size:64px;font-weight:900;line-height:1}
+  .chip{display:inline-block;background:#0f172a;border:1px solid #2a364a;padding:5px 10px;border-radius:999px;font-size:12px;margin:3px 3px 0 0}
+  .btn{display:block;background:#00a8e8;color:white;text-align:center;text-decoration:none;padding:12px;border-radius:999px;font-weight:800;margin-top:10px}
+  .btn-ghost{background:#1e293b;border:1px solid #2a364a}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+  @media(max-width:650px){.grid{grid-template-columns:repeat(2,1fr)}}
+  .tile{background:#0f172a;border:1px solid #2a364a;border-radius:14px;padding:12px}
+  .tile span{font-size:11px;color:#94a3b8;text-transform:uppercase;font-weight:700}
+  .tile b{font-size:18px;display:block}
+  .hourly{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+  .hour{min-width:86px;background:#0f172a;border:1px solid #2a364a;border-radius:16px;padding:12px 8px;text-align:center;flex-shrink:0}
+  .hour .t{font-size:22px;font-weight:900}
+  .hour.today{border-color:#00a8e8}
+  .hour.tomorrow{border-color:#475569}
+  .day{display:grid;grid-template-columns:90px 1fr 50px 50px 80px;gap:8px;padding:12px 4px;border-top:1px solid #2a364a;align-items:center}
+  .day:first-child{border-top:0}
+  .snow{color:#7dd3fc;font-weight:800;text-align:right}
+  .bar{height:8px;background:#334155;border-radius:99px;overflow:hidden;margin:6px 0}
+  .fill{height:100%;background:#00a8e8}
+  .cal-head{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:11px;color:#94a3b8;font-weight:800;margin:8px 0}
+  .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+  .cal-day{background:#111827;border:1px solid #2a364a;border-radius:14px;height:110px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;text-align:center;overflow:hidden}
+  .cal-day.blank{background:transparent;border:1px dashed #1e293b;opacity:.35}
+  .cal-day.snow{border:2px solid #00a8e8;background:#082f49}
+  .cal-day.variation{border:2px solid #fbbf24;background:#3a2a0a}
+  .cal-day.potential{border:2px solid #a78bfa;background:#1e1b3a}
+  .cal-day.insufficient{border:1px dashed #475569;background:#0f172a;opacity:.85}
+  .cal-day.insufficient .label{color:#94a3b8;font-style:italic}
+  .cal-day .num{font-size:18px;font-weight:900;line-height:1}
+  .cal-day .label{font-size:11px;line-height:1.2;color:#cbd5e1}
+  .cal-day .amt{font-size:11px;font-weight:800;color:#7dd3fc;line-height:1.2}
+  .cal-day .dot{width:6px;height:6px;border-radius:50%;background:#00a8e8;margin-top:auto}
+  .cal-day.variation .dot{background:#fbbf24}
+  .cal-day.potential .dot{background:#a78bfa}
+  .cal-day.insufficient .dot{background:#475569}
+  @media(max-width:650px){.cal-day{height:98px;padding:8px 2px}.cal-day .num{font-size:16px}.cal-day .label{font-size:10px}.cal-day .amt{font-size:10px}}
+  details{background:#0f172a;border:1px solid #2a364a;border-radius:14px;padding:12px;margin-bottom:8px}
+  details summary{cursor:pointer;font-weight:800;font-size:14px;list-style:none}
+  details summary::-webkit-details-marker{display:none}
+  details[open]{border-color:#00a8e8}
+  details p{font-size:14px;color:#cbd5e1;line-height:1.5;margin-top:6px}
+  .model-bar{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  .model-bar a{background:#1e293b;border:1px solid #2a364a;color:white;text-decoration:none;padding:9px 12px;border-radius:999px;font-size:12px;font-weight:800}
+  .model-bar a.selected{background:white;color:#0f172a}
+  .radar-box{border-radius:20px;overflow:hidden;border:1px solid #2a364a;background:#000;margin-bottom:12px;min-height:540px}
+  iframe.radar{width:100%;height:540px;border:0;display:block;background:#000}
+  input[type="text"]{width:100%;padding:11px;border-radius:12px;border:1px solid #2a364a;background:#0f172a;color:white;margin:6px 0;font-size:16px;font-family:inherit}
+  .footer{text-align:center;opacity:.5;font-size:12px;padding:18px}
+  .timeline-item{border-left:3px solid #00a8e8;padding:0 0 14px 14px;margin-left:6px}
+  .timeline-item.potential{border-left-color:#a78bfa}
+  .timeline-item.variation{border-left-color:#fbbf24}
+  ul{padding-left:18px} li{margin-bottom:6px}
+  .scan-row{display:flex;gap:10px;align-items:flex-start;padding:12px;border-top:1px solid #2a364a}
+  .scan-row:first-child{border-top:0}
+  .scan-icon{width:32px;height:32px;border-radius:50%;background:#1e293b;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;font-weight:800}
+  .scan-icon.done{background:#22c55e}
+  .scan-icon.loading{background:#fbbf24}
+  .scan-icon.fail{background:#ef4444}
+  .scan-status{font-size:11px;color:#94a3b8;font-weight:700;text-transform:uppercase}
+  .scan-result{font-size:14px;color:#e5e7eb;line-height:1.5}
+  .progress-bar{height:8px;background:#334155;border-radius:99px;overflow:hidden;margin:10px 0}
+  .progress-fill{height:100%;background:#00a8e8;width:0%;transition:width .4s}
+  .avg-box{background:linear-gradient(135deg,#0b2a5a,#0ea5e9);border-radius:20px;padding:18px;text-align:center;margin-top:12px}
+  .avg-box .num{font-size:52px;font-weight:900;line-height:1}
+  .mini-btn{background:#1e293b;border:1px solid #2a364a;color:white;padding:8px 14px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px}
+  .mini-btn:disabled{opacity:.6;cursor:wait}
+  .spinner{width:12px;height:12px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;display:inline-block;animation:spin .7s linear infinite;flex-shrink:0}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .btn-loading{opacity:.65;pointer-events:none}
+  .status-line{font-size:12px;color:#94a3b8;margin-top:8px;min-height:16px}
+  .status-line.loading{color:#fbbf24}
+  .status-line.done{color:#22c55e}
+  .tab-loading-bar{height:3px;background:#334155;overflow:hidden;display:none}
+  .tab-loading-bar.show{display:block}
+  .tab-loading-bar div{height:100%;width:40%;background:#00a8e8;animation:slide 1s infinite}
+  @keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+  .accum-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+  @media(max-width:650px){.accum-grid{grid-template-columns:repeat(2,1fr)}}
+  .accum-tile{background:#0f172a;border:1px solid #2a364a;border-radius:14px;padding:12px;text-align:center}
+  .accum-tile span{font-size:11px;color:#94a3b8;text-transform:uppercase;font-weight:700}
+  .accum-tile b{font-size:22px;display:block;margin-top:4px}
+  .accum-tile.highlight{background:#082f49;border-color:#00a8e8}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0;font-size:12px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .line-swatch{width:22px;height:4px;border-radius:2px;display:inline-block}
+  .line-swatch.dashed{background:repeating-linear-gradient(90deg,#22c55e 0 6px, transparent 6px 10px)}
+  .graph-wrap{background:#0f172a;border:1px solid #2a364a;border-radius:16px;padding:14px;margin-top:10px;overflow-x:auto}
+  .hourly-tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+  .hourly-tabs button{background:#1e293b;border:1px solid #2a364a;color:white;padding:7px 12px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}
+  .hourly-tabs button.active{background:white;color:#0f172a}
+  .line-toggle{background:#1e293b;border:1px solid #2a364a;color:white;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}
+  .line-toggle.off{opacity:.4;text-decoration:line-through}
+  .line-chart-svg{width:100%;min-width:600px;height:280px;display:block}
+  .overview-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  @media(max-width:650px){.overview-grid{grid-template-columns:1fr}}
+  .overview-tile{background:#0f172a;border:1px solid #2a364a;border-radius:14px;padding:12px}
+  .overview-tile span{font-size:11px;color:#94a3b8;text-transform:uppercase;font-weight:700}
+  .overview-tile b{font-size:16px;display:block;margin:4px 0}
+  .overview-tile p{font-size:13px}
+  .loc-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .loc-row input{flex:1;min-width:180px}
+  .readonly-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}
+  @media(max-width:650px){.readonly-grid{grid-template-columns:repeat(2,1fr)}}
+  .readonly-tile{background:#0f172a;border:1px solid #2a364a;border-radius:14px;padding:12px;text-align:center}
+  .readonly-tile span{font-size:11px;color:#94a3b8;text-transform:uppercase;font-weight:700}
+  .readonly-tile b{font-size:22px;display:block;margin-top:4px}
+  .readonly-tile small{font-size:11px;color:#94a3b8}
+  .storm-highlight{background:linear-gradient(135deg,#2e1065,#7c3aed);border:1px solid #a78bfa;border-radius:20px;padding:16px;margin-bottom:12px}
+  .storm-highlight.none{background:#111827;border-color:#2a364a}
+</style>
+</head>
+<body>
+
+<header>
+  <div style="font-size:11px;letter-spacing:1px"><span id="headerLoc">WAUKESHA, WISCONSIN</span> &bull; <span id="headerCoords">42.97&deg;N 88.23&deg;W</span> &bull; <span id="headerTime">November 28, 2026</span></div>
+  <h1><span id="headerTitle">Waukesha</span> Snow Forecast</h1>
+  <p><span id="updatedText">Saved forecast shown. Model scan will update in the background.</span></p>
+  <nav>
+    <button type="button" data-tab="page-home" class="active" onclick="showTab('page-home', this)"><span class="tab-label">Now</span></button>
+    <button type="button" data-tab="page-hourly" onclick="showTab('page-hourly', this)"><span class="tab-label">Hourly</span></button>
+    <button type="button" data-tab="page-tenday" onclick="showTab('page-tenday', this)"><span class="tab-label">10-Day</span></button>
+    <button type="button" data-tab="page-models" onclick="showTab('page-models', this)"><span class="tab-label">Models</span></button>
+    <button type="button" data-tab="page-timeline" onclick="showTab('page-timeline', this)"><span class="tab-label">Timeline</span></button>
+    <button type="button" data-tab="page-calendar" onclick="showTab('page-calendar', this)"><span class="tab-label">Calendar</span></button>
+    <button type="button" data-tab="page-radar" onclick="showTab('page-radar', this)"><span class="tab-label">Radar</span></button>
+    <button type="button" data-tab="page-average" onclick="showTab('page-average', this)"><span class="tab-label">Average</span></button>
+  </nav>
+  <div class="tab-loading-bar" id="tabLoadingBar"><div></div></div>
+  <div id="tabStatus" class="status-line" style="color:#cbd5e1">Now tab loaded.</div>
+</header>
+
+<div class="wrap">
+
+  <!-- NOW -->
+  <div id="page-home" class="page show">
+    <div class="card">
+      <h2>Location</h2>
+      <p style="font-size:13px">Search for any city or ZIP, or use your current location. Changing location updates everything.</p>
+      <p style="font-size:13px;margin-top:6px">Current: <b id="currentLocLabel">Waukesha, Wisconsin</b> &bull; <span id="currentLocCoords">42.97&deg;N, 88.23&deg;W</span></p>
+      <div class="loc-row" style="margin-top:10px">
+        <input type="text" id="locSearch" placeholder="Search city or ZIP — e.g. Madison, Chicago, 53072" onkeydown="if(event.key==='Enter'){searchLocation();}">
+        <button type="button" class="mini-btn" id="searchLocBtn" onclick="searchLocation(this)"><span id="searchLocText">Search</span></button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button type="button" class="mini-btn" id="useMyLocBtn" onclick="useMyLocation(this)"><span id="useMyLocText">Use My Location</span></button>
+        <button type="button" class="mini-btn" onclick="resetLocation()">Back to Waukesha</button>
+      </div>
+      <div id="locSearchResults" style="margin-top:8px"></div>
+      <div id="locStatus" class="status-line">Location is saved. Next time you open the page, it will use the last location you selected.</div>
+    </div>
+
+    <!-- STORM POTENTIAL HIGHLIGHT - 14 DAY LOOKAHEAD -->
+    <div class="storm-highlight" id="stormHighlightBox">
+      <h2 style="margin-bottom:6px">❄️ Winter Storm Potential &bull; Next 14 Days &bull; <span class="loc-name">Waukesha</span></h2>
+      <p id="stormHighlightText" style="font-size:14px">Checking next 14 days for storm potential. This looks further ahead than the 7-day graph so a storm just outside the graph still shows up here.</p>
+      <p id="stormHighlightDetail" style="font-size:13px;color:#ddd6fe;margin-top:6px"></p>
+    </div>
+
+    <div class="card">
+      <h2>Future Weather Overview &bull; <span class="loc-name">Waukesha</span></h2>
+      <p style="font-size:13px">Graph = next 7 days. Overview / Timeline / Calendar = next 14 days for storm potential. <span id="overviewUpdated">Last updated: Saved values</span></p>
+      <div class="overview-grid">
+        <div class="overview-tile"><span>Next 48 Hours</span><b id="ov48Title">39&deg; to 52&deg; &bull; Rain late</b><p id="ov48Text">No snow expected in the next 48 hours. Temperatures above freezing.</p></div>
+        <div class="overview-tile"><span>Next 7 Days &bull; Graph Window</span><b id="ovPeriodTitle">Average 0.0 in.</b><p id="ovPeriodText">Loading 7-day totals.</p></div>
+        <div class="overview-tile"><span>Days 8 to 14 &bull; Storm Watch</span><b id="ov1214Title">Checking…</b><p id="ov1214Text">This looks beyond the 7-day graph to catch storms forming in week 2.</p></div>
+        <div class="overview-tile" style="border-style:dashed"><span>Beyond 14 Days</span><b id="ovBeyondTitle">Not sufficient data</b><p id="ovBeyondText">Forecast range ends 14 days from today. Days beyond that do not have sufficient data yet. This section will update automatically when new data becomes available.</p></div>
+      </div>
+      <p id="overviewVerdict" style="font-size:13px;font-weight:800;margin-top:10px">Assessment: Checking models.</p>
+    </div>
+
+    <div class="notice" id="alertBox"><b>Model comparison:</b> Checking. <span id="liveAlert"></span></div>
+    <div class="card">
+      <div style="font-size:12px;color:#7dd3fc;font-weight:800">CURRENT CONDITIONS &bull; <span class="loc-name">WAUKESHA</span></div>
+      <div class="big" id="curTemp">39&deg;</div>
+      <div style="font-size:20px;font-weight:800"><span id="curCond">Fair</span> &bull; Feels like <span id="curFeels">34&deg;</span></div>
+      <p id="curMeta">High 52&deg; &bull; Low 37&deg; &bull; Wind SW 7 mph, gusts 12 &bull; Humidity 81%</p>
+      <span class="chip" id="chipAlert">No alerts</span><span class="chip">Graph: Next 7 days</span><span class="chip">Storm check: Next 14 days</span><span class="chip" id="chipTrust">Confidence: —</span>
+    </div>
+
+    <div class="card">
+      <h2>Hourly Forecast &bull; 48 Hours &bull; <span class="loc-name">Waukesha</span></h2>
+      <div class="hourly-tabs">
+        <button type="button" class="active" onclick="filterHourly('all', this)">All 48 Hours</button>
+        <button type="button" onclick="filterHourly('today', this)">Today Only</button>
+        <button type="button" onclick="filterHourly('tomorrow', this)">Tomorrow Only</button>
+        <button type="button" onclick="filterHourly('snow', this)">Snow Hours Only</button>
+      </div>
+      <div class="hourly" id="hourly48">Loading hourly forecast.</div>
+      <div id="hourly48Note" class="status-line">Saved: Today 39&deg; to 52&deg;, rain late.</div>
+    </div>
+
+    <div class="card">
+      <h2>Total Snow Accumulation &bull; Next 7 Days &bull; <span class="loc-name">Waukesha</span></h2>
+      <div class="accum-grid">
+        <div class="accum-tile"><span>ECMWF &bull; 7-Day</span><b id="accumECMWF">—</b><p style="font-size:11px;color:#94a3b8" id="accumECMWFStatus">Saved</p></div>
+        <div class="accum-tile"><span>GFS &bull; 7-Day</span><b id="accumGFS">—</b><p style="font-size:11px;color:#94a3b8" id="accumGFSStatus">Saved</p></div>
+        <div class="accum-tile"><span>ICON &bull; 7-Day</span><b id="accumICON">—</b><p style="font-size:11px;color:#94a3b8" id="accumICONStatus">Saved</p></div>
+        <div class="accum-tile highlight"><span>Average &bull; 7-Day</span><b id="accumAvg">—</b><p style="font-size:11px;color:#94a3b8" id="accumAvgStatus">Saved</p></div>
+      </div>
+      <p id="accumNote" style="font-size:12px;color:#94a3b8;margin-top:8px">Without GFS: —</p>
+      <p id="accum14Note" style="font-size:12px;color:#cbd5e1;margin-top:4px">14-day storm check totals are in the Storm Potential box above and on Timeline / Calendar.</p>
+    </div>
+
+    <div class="card">
+      <h2>Snow Potential by Model &bull; Next 7 Days &bull; Line Graph &bull; <span class="loc-name">Waukesha</span></h2>
+      <p style="font-size:13px">Daily snowfall by model, in inches. Graph is Today to +7 days. Storms beyond 7 days are shown in Timeline / Calendar, not here.</p>
+      <div class="legend">
+        <span><span class="line-swatch" style="background:#38bdf8"></span> ECMWF</span>
+        <span><span class="line-swatch" style="background:#ef4444"></span> GFS</span>
+        <span><span class="line-swatch" style="background:#facc15"></span> ICON</span>
+        <span><span class="line-swatch dashed"></span> Average</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="line-toggle" data-line="ecmwf" onclick="toggleLine('ecmwf', this)">Hide ECMWF</button>
+        <button type="button" class="line-toggle" data-line="gfs" onclick="toggleLine('gfs', this)">Hide GFS</button>
+        <button type="button" class="line-toggle" data-line="icon" onclick="toggleLine('icon', this)">Hide ICON</button>
+        <button type="button" class="line-toggle" data-line="avg" onclick="toggleLine('avg', this)">Hide Average</button>
+      </div>
+      <div class="graph-wrap">
+        <div id="lineGraphContainer">Loading line graph.</div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-top:6px"><span>0 in.</span><span class="graphMaxLabel">Scale: 0 to 12 in.</span><span>Higher line = More snow</span></div>
+      </div>
+      <p id="graphSummary" style="font-size:13px;margin-top:8px">Loading.</p>
+      <p id="graphUpdated" style="font-size:12px;color:#94a3b8">Graph last updated: Saved values</p>
+      <details><summary>Daily Values Used in Graph</summary><p id="graphTable">Loading.</p></details>
+    </div>
+
+    <div class="card">
+      <h2>Model Scan &bull; Next 7 Days for Graph + Next 14 Days for Storm Check &bull; <span class="loc-name">Waukesha</span></h2>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="mini-btn" id="rescanBtn" onclick="runScanner(this)"><span id="rescanBtnText">Rescan Models</span></button>
+        <span id="scanProgressText" style="font-size:12px;color:#94a3b8">Not started</span>
+      </div>
+      <div id="rescanStatus" class="status-line">Press Rescan Models to check for updated model data.</div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div id="scanList">
+        <div class="scan-row"><div class="scan-icon" id="icon-ecmwf">EU</div><div><div class="scan-status" id="status-ecmwf">Waiting</div><div class="scan-result" id="result-ecmwf">ECMWF: Waiting to scan.</div></div></div>
+        <div class="scan-row"><div class="scan-icon" id="icon-gfs">US</div><div><div class="scan-status" id="status-gfs">Waiting</div><div class="scan-result" id="result-gfs">GFS: Waiting to scan.</div></div></div>
+        <div class="scan-row"><div class="scan-icon" id="icon-icon">DE</div><div><div class="scan-status" id="status-icon">Waiting</div><div class="scan-result" id="result-icon">ICON: Waiting to scan.</div></div></div>
+        <div class="scan-row"><div class="scan-icon" id="icon-current">WX</div><div><div class="scan-status" id="status-current">Waiting</div><div class="scan-result" id="result-current">Current weather: Waiting to scan.</div></div></div>
+      </div>
+      <div class="avg-box">
+        <div style="font-size:12px;font-weight:800">COMBINED AVERAGE &bull; NEXT 7 DAYS</div>
+        <div class="num" id="avgBig">—</div>
+        <p id="avgDetail" style="color:white">Loading.</p>
+        <p id="avgNoGFS">Without GFS: <b>—</b></p>
+        <p id="avgConfidence" style="font-size:13px">Confidence: —</p>
+        <p id="avgVerdict" style="font-size:14px;font-weight:800;margin-top:8px">Assessment: Checking.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOURLY - BROKEN INTO DAYS, NOTHING ELSE -->
+  <div id="page-hourly" class="page">
+    <h2 style="margin-bottom:4px">Hourly Forecast &bull; 48 Hours &bull; Broken Into Days &bull; <span class="loc-name">Waukesha</span></h2>
+    <p style="font-size:13px;color:#94a3b8;margin-bottom:12px" id="hourlyPageIntro">Next 48 hours only. For the next 7 days, see the graph on Now. For storm potential beyond 7 days, see Timeline / Calendar.</p>
+    <div class="card"><h2 id="hourlyDay1Title">Day 1 — Today</h2><p id="hourlyDay1Sub" style="font-size:13px">Loading.</p><div class="hourly" id="hourlyDay1"></div></div>
+    <div class="card"><h2 id="hourlyDay2Title">Day 2 — Tomorrow</h2><p id="hourlyDay2Sub" style="font-size:13px">Loading.</p><div class="hourly" id="hourlyDay2"></div></div>
+    <div class="card"><h2>Snow Hours Summary</h2><p id="hourlySnowSummary">Loading.</p><p id="hourlyLiveNote" style="font-size:12px;color:#94a3b8;margin-top:6px"></p></div>
+  </div>
+
+  <!-- 10-DAY - DYNAMIC NEXT 10 DAYS -->
+  <div id="page-tenday" class="page">
+    <h2 style="margin-bottom:12px">Daily Forecast &bull; Next 10 Days &bull; <span class="loc-name">Waukesha</span></h2>
+    <p style="font-size:13px;color:#94a3b8;margin-bottom:10px" id="tendayNote">Loading 10-day range.</p>
+    <div class="card" id="tendayList">Loading daily forecast.</div>
+  </div>
+
+  <!-- MODELS -->
+  <div id="page-models" class="page">
+    <div class="card"><h2>Model Comparison &bull; Next 7 Days &bull; <span class="loc-name">Waukesha</span></h2><p id="stormHeadline" style="font-size:28px;font-weight:900">Checking models.</p><p id="stormSub">Loading.</p></div>
+    <div class="card"><h2>Total Snow Accumulation by Model &bull; Next 7 Days</h2><div class="accum-grid">
+      <div class="accum-tile"><span>ECMWF</span><b id="accumECMWF2">—</b></div>
+      <div class="accum-tile"><span>GFS</span><b id="accumGFS2">—</b></div>
+      <div class="accum-tile"><span>ICON</span><b id="accumICON2">—</b></div>
+      <div class="accum-tile highlight"><span>Average</span><b id="accumAvg2">—</b></div>
+    </div><p id="accumNote2" style="font-size:12px;color:#94a3b8;margin-top:8px">Without GFS: —</p></div>
+    <div class="card"><h2>14-Day Storm Check</h2><p id="modelsStormCheck">Checking next 14 days for storm potential.</p></div>
+    <div class="card"><h2>Results by Model</h2><ul>
+      <li id="bullet-ecmwf">ECMWF: Checking.</li>
+      <li id="bullet-gfs">GFS: Checking.</li>
+      <li id="bullet-icon">ICON: Checking.</li>
+    </ul></div>
+    <div class="card"><h2>Interpretation</h2><p id="modelsAvgText">Loading.</p><div class="bar"><div class="fill" id="barAvg" style="width:10%"></div></div><p id="modelsVerdict">Assessment: Checking.</p></div>
+  </div>
+
+  <!-- TIMELINE - NOW SHOWS STORM POTENTIAL FOR 14 DAYS -->
+  <div id="page-timeline" class="page">
+    <h2 style="margin-bottom:4px">Timeline &bull; Next 14 Days &bull; Storm Potential Included &bull; <span class="loc-name">Waukesha</span></h2>
+    <p style="font-size:13px;color:#94a3b8;margin-bottom:12px" id="timelineIntro">Timeline looks 14 days ahead. Purple = storm potential, Gold = large model disagreement, Blue = snow expected. If a storm is outside the 7-day graph, it will still appear here.</p>
+    <div class="card" id="timelineList">Loading timeline. Rescan will fill this in.</div>
+    <div class="card"><h3>How to read this</h3><ul><li><b>Purple:</b> Storm potential — average &gt; 1.0 in. OR any model &gt; 2.0 in. on that day</li><li><b>Gold:</b> Models disagree a lot — spread &gt; 3.0 in.</li><li><b>Blue:</b> Snow expected, models fairly agree</li><li><b>Gray:</b> No snow expected that day</li></ul><p style="font-size:12px;color:#94a3b8">If Timeline shows “No snow” for all 14 days and the scan says Green OK, the models really dropped the storm. If the scan says Red / Unavailable, Timeline is showing saved / fallback values.</p></div>
+  </div>
+
+  <!-- CALENDAR - NOW SHOWS STORM POTENTIAL FOR 14 DAYS -->
+  <div id="page-calendar" class="page">
+    <h2 style="margin-bottom:4px">Calendar &bull; This Month &bull; Storm Potential Included &bull; <span class="loc-name">Waukesha</span></h2>
+    <p style="font-size:14px;color:#94a3b8;margin-bottom:10px">Calendar looks 14 days ahead for storm potential. <span id="calLiveNote"></span></p>
+    <p style="font-size:13px;color:#cbd5e1;margin-bottom:10px" id="calRangeNote">Forecast range: Next 14 days from today.</p>
+    <div><span class="chip">Blue: Snow</span><span class="chip" style="background:#3a2a0a;color:#fbbf24">Gold: Large model variation</span><span class="chip" style="background:#1e1b3a;color:#a78bfa">Purple: Storm potential</span><span class="chip">Gray dashed: Not sufficient data</span></div>
+    <div class="cal-head"><div>SUN</div><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div></div>
+    <div class="cal" id="calGrid">Loading calendar.</div>
+    <div style="margin-top:14px"><details open><summary>Next 14 Days — Details</summary><p id="calDetails">Loading. Rescan will fill this in.</p></details></div>
+  </div>
+
+  <!-- RADAR -->
+  <div id="page-radar" class="page">
+    <h2 style="margin-bottom:4px">Radar &mdash; All Models &bull; <span class="loc-name">Waukesha</span></h2>
+    <p style="font-size:14px;color:#94a3b8;margin-bottom:10px">Radar is centered on the selected location. <span id="radarLocNote">Currently centered on Waukesha, Wisconsin.</span></p>
+    <div class="card">
+      <h2>Total Snow Accumulation &bull; Next 7 Days</h2>
+      <div class="accum-grid">
+        <div class="accum-tile"><span>ECMWF &bull; Total</span><b id="radarAccumECMWF">—</b><p style="font-size:11px;color:#94a3b8" id="radarAccumECMWFStatus">Saved</p></div>
+        <div class="accum-tile"><span>GFS &bull; Total</span><b id="radarAccumGFS">—</b><p style="font-size:11px;color:#94a3b8" id="radarAccumGFSStatus">Saved</p></div>
+        <div class="accum-tile"><span>ICON &bull; Total</span><b id="radarAccumICON">—</b><p style="font-size:11px;color:#94a3b8" id="radarAccumICONStatus">Saved</p></div>
+        <div class="accum-tile highlight"><span>Average &bull; Total</span><b id="radarAccumAvg">—</b><p style="font-size:11px;color:#94a3b8" id="radarAccumAvgStatus">Saved</p></div>
+      </div>
+      <p id="radarAccumNote" style="font-size:12px;color:#94a3b8;margin-top:8px">Without GFS: — &bull; Selected model: <b id="selectedModelLabel">ECMWF</b> &bull; Selected model total: <b id="selectedModelTotal">—</b></p>
+    </div>
+    <div class="card"><h3>Select a Model</h3>
+      <div class="model-bar" id="radarModelBar">
+        <a href="#" target="radarFrame" data-model="ECMWF" data-total-key="ecmwf" data-product="ecmwf" data-overlay="rain">ECMWF</a>
+        <a href="#" target="radarFrame" data-model="GFS" data-total-key="gfs" data-product="gfs" data-overlay="rain">GFS</a>
+        <a href="#" target="radarFrame" data-model="HRRR" data-total-key="hrrr" data-product="hrrr" data-overlay="rain">HRRR</a>
+        <a href="#" target="radarFrame" data-model="ICON" data-total-key="icon" data-product="iconEu" data-overlay="rain">ICON</a>
+        <a href="#" target="radarFrame" data-model="NAM" data-total-key="nam" data-product="nam" data-overlay="rain">NAM</a>
+        <a href="#" target="radarFrame" data-model="UKMO" data-total-key="ukmo" data-product="ukv" data-overlay="rain">UKMO</a>
+        <a href="#" target="radarFrame" data-model="Snow - ECMWF" data-total-key="ecmwf" data-product="ecmwf" data-overlay="snow">Snow &mdash; ECMWF</a>
+        <a href="#" target="radarFrame" data-model="Snow - GFS" data-total-key="gfs" data-product="gfs" data-overlay="snow">Snow &mdash; GFS</a>
+      </div>
+      <button type="button" class="mini-btn" id="loadRadarBtn" onclick="loadRadar(this)"><span id="loadRadarBtnText">Load ECMWF Radar Map</span></button>
+      <div id="radarStatus" class="status-line">Map not yet loaded.</div>
+    </div>
+    <div class="radar-box" id="radarBox">
+      <div id="radarPlaceholder" style="padding:40px 20px;text-align:center;color:#94a3b8">
+        <p style="font-size:16px;color:white;font-weight:800">Radar Map</p>
+        <p style="margin-top:8px">Select Load ECMWF Radar Map to display the map.</p>
+      </div>
+      <iframe class="radar" id="radarFrame" name="radarFrame" loading="lazy" src="about:blank" style="display:none"></iframe>
+    </div>
+    <div class="card"><h3>Additional Sources</h3><a class="btn btn-ghost" id="rainViewerLink" href="https://www.rainviewer.com/map.html?loc=42.97,-88.23,7&oFa=0&oC=0&oU=0&oCS=1&oF=0&oAP=0&rm=1&c=1&o=83&lm=0&th=0&sm=1&sn=1" target="_blank" rel="noopener">Open RainViewer for This Location</a><a class="btn btn-ghost" id="windyLink" href="https://www.windy.com/-Rain-thunder-rain?rain,42.97,-88.23,7" target="_blank" rel="noopener">Open Windy in New Tab for This Location</a><a class="btn btn-ghost" href="https://radar.weather.gov/ridge/standard/KMKX_loop.gif" target="_blank" rel="noopener">Open NWS Milwaukee Radar</a></div>
+  </div>
+
+  <!-- AVERAGE - READ ONLY -->
+  <div id="page-average" class="page">
+    <h2 style="margin-bottom:12px">Average Report &bull; Next 7 Days &bull; <span class="loc-name">Waukesha</span></h2>
+    <div class="card">
+      <h3>Live Values From Scan — Read Only</h3>
+      <p style="font-size:13px">These values come from the model scan. They cannot be edited, so they cannot get stuck.</p>
+      <div class="readonly-grid">
+        <div class="readonly-tile"><span>ECMWF &bull; 7-Day</span><b id="roEuro">—</b><small id="roEuroStatus">Saved</small></div>
+        <div class="readonly-tile"><span>GFS &bull; 7-Day</span><b id="roGFS">—</b><small id="roGFSStatus">Saved</small></div>
+        <div class="readonly-tile"><span>ICON &bull; 7-Day</span><b id="roICON">—</b><small id="roICONStatus">Saved</small></div>
+        <div class="readonly-tile" style="border-color:#00a8e8;background:#082f49"><span>Blended Estimate</span><b id="roNBM">—</b><small>Without GFS average</small></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="mini-btn" id="recalcBtn" onclick="recalcAverage(this)"><span id="recalcBtnText">Recalculate Average</span></button>
+        <button type="button" class="mini-btn" id="resetLiveBtn" onclick="resetToLive(this)"><span id="resetLiveText">Reset to Live Values</span></button>
+      </div>
+      <div id="recalcStatus" class="status-line">Live values shown. Scanner will update these values.</div>
+    </div>
+    <div class="card" style="text-align:center;background:linear-gradient(135deg,#0b2a5a,#0ea5e9)">
+      <div style="font-size:12px;font-weight:800">AVERAGE &bull; TOTAL SNOW ACCUMULATION &bull; NEXT 7 DAYS</div>
+      <div id="out" style="font-size:52px;font-weight:900">—</div>
+      <p id="det" style="color:white">Loading.</p>
+      <p>Without GFS: <b id="nog">—</b></p>
+      <p id="conf">Confidence: —</p>
+    </div>
+    <div class="card">
+      <h2>Snow Potential by Model &bull; Next 7 Days &bull; Line Graph &bull; <span class="loc-name">Waukesha</span></h2>
+      <div class="legend">
+        <span><span class="line-swatch" style="background:#38bdf8"></span> ECMWF</span>
+        <span><span class="line-swatch" style="background:#ef4444"></span> GFS</span>
+        <span><span class="line-swatch" style="background:#facc15"></span> ICON</span>
+        <span><span class="line-swatch dashed"></span> Average</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="line-toggle" data-line="ecmwf" onclick="toggleLine('ecmwf', this)">Hide ECMWF</button>
+        <button type="button" class="line-toggle" data-line="gfs" onclick="toggleLine('gfs', this)">Hide GFS</button>
+        <button type="button" class="line-toggle" data-line="icon" onclick="toggleLine('icon', this)">Hide ICON</button>
+        <button type="button" class="line-toggle" data-line="avg" onclick="toggleLine('avg', this)">Hide Average</button>
+      </div>
+      <div class="graph-wrap">
+        <div id="lineGraphContainerAvg">Loading line graph.</div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-top:6px"><span>0 in.</span><span class="graphMaxLabel">Scale: 0 to 12 in.</span><span>Higher line = More snow</span></div>
+      </div>
+      <p id="graphSummaryAvg" style="font-size:13px;margin-top:8px">Same totals as Now page.</p>
+      <details><summary>Daily Values</summary><p id="graphTableAvg">Loading.</p></details>
+    </div>
+    <div class="card"><h3>Interpretation</h3><ul><li>Under 1 in.: Flurries only</li><li>1 to 3 in.: Light snow</li><li>3 to 6 in.: Plowable snow</li><li>Over 6 in.: Major event, models in agreement</li></ul><p id="avgInterpretation">Current assessment: Checking.</p></div>
+  </div>
+
+  <div class="footer"><span class="loc-name">Waukesha</span> Snow Forecast &bull; Data: Open-Meteo (ECMWF, GFS, ICON), Windy, NWS Milwaukee &bull; This is not an official forecast. For official warnings, refer to weather.gov / NWS Milwaukee.</div>
+</div>
+
+<script>
+// ---------- DATE HELPERS - DYNAMIC, NO HARDCODED DEC 5-11 ----------
+function startOfToday(){ var d=new Date(); d.setHours(0,0,0,0); return d; }
+function isoDate(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function addDays(d,n){ var x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function fmtDay(d){ return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); }
+function fmtShort(d){ return d.toLocaleDateString('en-US',{month:'short',day:'numeric'}); }
+function getGraphRange(){ var s=startOfToday(); return {start:s, end:addDays(s,7)}; } // 8 points: today to +7
+function getStormRange(){ var s=startOfToday(); return {start:s, end:addDays(s,14)}; } // 15 points for Timeline/Calendar
+function getGraphDates(){ var r=getGraphRange(); var arr=[]; for(var i=0;i<=7;i++) arr.push(addDays(r.start,i)); return arr; }
+function getStormDates(){ var r=getStormRange(); var arr=[]; for(var i=0;i<=14;i++) arr.push(addDays(r.start,i)); return arr; }
+
+// ---------- STATE ----------
+// graphData: key = ISO date, value {ecmwf, gfs, icon} in INCHES (already /2.54 converted)
+// stormData: same but for 14-day window
+var graphData = {};
+var stormData = {};
+var state = {euro:0, gfs:0, icon:0}; // 7-day totals
+var state14 = {euro:0, gfs:0, icon:0}; // 14-day totals
+var hourlyData = [];
+var hourlyFilter = 'all';
+var hiddenLines = {ecmwf:false, gfs:false, icon:false, avg:false};
+var overviewDataStatus = 'saved';
+var currentLoc = {name:'Waukesha', state:'Wisconsin', lat:42.97, lon:-88.23, key:'waukesha'};
+var radarLoaded=false; var selectedModelKey='ecmwf'; var selectedProduct='ecmwf'; var selectedOverlay='rain';
+
+function initEmptyData(){
+  graphData={}; stormData={};
+  getGraphDates().forEach(function(d){ graphData[isoDate(d)]={ecmwf:0,gfs:0,icon:0}; });
+  getStormDates().forEach(function(d){ stormData[isoDate(d)]={ecmwf:0,gfs:0,icon:0}; });
+}
+initEmptyData();
+
+function cmToIn(cm){ return (cm||0)/2.54; } // Open-Meteo snowfall_sum is in CM
+
+// ---------- STORM POTENTIAL LOGIC ----------
+function dayStats(d){
+  var avg=(d.ecmwf+d.gfs+d.icon)/3;
+  var mx=Math.max(d.ecmwf,d.gfs,d.icon);
+  var mn=Math.min(d.ecmwf,d.gfs,d.icon);
+  var spread=mx-mn;
+  var isStorm = avg>=1.0 || mx>=2.0;
+  var isVariation = spread>=3.0;
+  var isSnow = avg>=0.2 || mx>=0.5;
+  return {avg:avg, max:mx, min:mn, spread:spread, isStorm:isStorm, isVariation:isVariation, isSnow:isSnow};
+}
+function updateStormHighlight(){
+  var dates=getStormDates();
+  var best=null, bestAvg=0;
+  var stormDays=[];
+  dates.forEach(function(d){
+    var key=isoDate(d); var sd=stormData[key]||{ecmwf:0,gfs:0,icon:0};
+    var st=dayStats(sd);
+    if(st.isStorm) stormDays.push({date:d, stats:st, data:sd});
+    if(st.avg>bestAvg){ bestAvg=st.avg; best={date:d, stats:st, data:sd}; }
+  });
+  var box=document.getElementById('stormHighlightBox');
+  var txt=document.getElementById('stormHighlightText');
+  var det=document.getElementById('stormHighlightDetail');
+  if(!txt) return;
+  if(stormDays.length===0){
+    if(box) box.classList.add('none');
+    txt.textContent='No winter storm potential in the next 14 days for '+currentLoc.name+'. No day averages over 1.0 in. and no single model over 2.0 in. on any day.';
+    if(det) det.textContent='Highest day in next 14 days: '+(best? fmtDay(best.date)+' — Avg '+best.stats.avg.toFixed(1)+' in. (ECMWF '+best.data.ecmwf.toFixed(1)+', GFS '+best.data.gfs.toFixed(1)+', ICON '+best.data.icon.toFixed(1)+')' : '—')+' • Status: '+overviewDataStatus;
+  } else {
+    if(box) box.classList.remove('none');
+    var first=stormDays[0];
+    txt.textContent='Winter Storm Potential: '+fmtDay(first.date)+' — Average '+first.stats.avg.toFixed(1)+' in. '+(stormDays.length>1?' Plus '+(stormDays.length-1)+' more potential day(s) in the next 14 days.':'');
+    if(det) det.textContent=stormDays.map(function(s){ return fmtDay(s.date)+': Avg '+s.stats.avg.toFixed(1)+' in. (ECMWF '+s.data.ecmwf.toFixed(1)+', GFS '+s.data.gfs.toFixed(1)+', ICON '+s.data.icon.toFixed(1)+')'+(s.stats.isVariation?' — Models disagree, spread '+s.stats.spread.toFixed(1)+' in.':''); }).join(' • ');
+  }
+  // Models page storm check
+  var mc=document.getElementById('modelsStormCheck');
+  if(mc) mc.textContent = stormDays.length===0 ? 'No storm potential in next 14 days. Highest day: '+(best? fmtDay(best.date)+' avg '+best.stats.avg.toFixed(1)+' in.':'—') : 'Storm potential on '+stormDays.map(function(s){return fmtDay(s.date)+' (avg '+s.stats.avg.toFixed(1)+' in.)';}).join(', ');
+  // Overview second row
+  var o14=document.getElementById('ov1214Title');
+  var o14t=document.getElementById('ov1214Text');
+  if(o14) o14.textContent = stormDays.length===0 ? 'No storm potential' : 'Storm potential: '+fmtShort(stormDays[0].date);
+  if(o14t) o14t.textContent = stormDays.length===0 ? 'No day in days 8-14 averages over 1.0 in. or has a model over 2.0 in. for '+currentLoc.name+'.' : stormDays.map(function(s){return fmtShort(s.date)+' avg '+s.stats.avg.toFixed(1)+' in.';}).join(' • ');
+}
+
+// ---------- TIMELINE + CALENDAR - 14 DAY STORM POTENTIAL ----------
+function renderTimeline(){
+  var el=document.getElementById('timelineList'); if(!el) return;
+  var dates=getStormDates();
+  var html='';
+  dates.forEach(function(d){
+    var key=isoDate(d); var sd=stormData[key]||{ecmwf:0,gfs:0,icon:0};
+    var st=dayStats(sd);
+    var cls=''; var label='No snow expected'; var desc='No snow expected for '+currentLoc.name+' on this day based on current models.';
+    if(st.isStorm){ cls='potential'; label='STORM POTENTIAL'; desc='Average '+st.avg.toFixed(1)+' in. ECMWF '+sd.ecmwf.toFixed(1)+' in. GFS '+sd.gfs.toFixed(1)+' in. ICON '+sd.icon.toFixed(1)+' in. '+(st.isVariation?'Models disagree — spread '+st.spread.toFixed(1)+' in. Check again as this gets closer.':'Models are fairly close.'); }
+    else if(st.isVariation){ cls='variation'; label='LARGE MODEL VARIATION'; desc='Average '+st.avg.toFixed(1)+' in. but spread '+st.spread.toFixed(1)+' in. ECMWF '+sd.ecmwf.toFixed(1)+', GFS '+sd.gfs.toFixed(1)+', ICON '+sd.icon.toFixed(1)+'. Low confidence.'; }
+    else if(st.isSnow){ cls=''; label='SNOW EXPECTED'; desc='Average '+st.avg.toFixed(1)+' in. ECMWF '+sd.ecmwf.toFixed(1)+', GFS '+sd.gfs.toFixed(1)+', ICON '+sd.icon.toFixed(1)+'.'; }
+    html+='<div class="timeline-item '+cls+'"><b>'+fmtDay(d)+' — '+label+'</b><p>'+desc+'</p></div>';
+  });
+  el.innerHTML=html;
+  var intro=document.getElementById('timelineIntro');
+  if(intro) intro.textContent='Timeline for '+fmtShort(getStormRange().start)+' to '+fmtShort(getStormRange().end)+'. Purple = storm potential, Gold = large model disagreement, Blue = snow expected. If a storm is outside the 7-day graph, it will still appear here.';
+}
+function renderCalendar(){
+  var grid=document.getElementById('calGrid'); if(!grid) return;
+  var today=startOfToday();
+  var year=today.getFullYear(), month=today.getMonth();
+  // Build current month view
+  var first=new Date(year,month,1);
+  var startDay=first.getDay();
+  var daysInMonth=new Date(year,month+1,0).getDate();
+  var cutoff=addDays(today,14);
+  var html='';
+  for(var i=0;i<startDay;i++) html+='<div class="cal-day blank"><span class="num">—</span><span class="label"></span></div>';
+  for(var d=1;d<=daysInMonth;d++){
+    var dateObj=new Date(year,month,d); dateObj.setHours(0,0,0,0);
+    var key=isoDate(dateObj);
+    var isIn14 = dateObj>=today && dateObj<=cutoff;
+    var cls=''; var label=''; var amt=''; var dotColor='#334155';
+    if(!isIn14){
+      if(dateObj<today){ cls=''; label='Past'; dotColor='#334155'; }
+      else { cls='insufficient'; label='Not sufficient data'; dotColor='#475569'; }
+    } else {
+      var sd=stormData[key]||{ecmwf:0,gfs:0,icon:0};
+      var st=dayStats(sd);
+      if(st.isStorm){ cls='potential'; label='Storm potential'; amt=st.avg.toFixed(1)+' in. avg'; dotColor='#a78bfa'; }
+      else if(st.isVariation){ cls='variation'; label='Large variation'; amt=st.avg.toFixed(1)+' in. avg'; dotColor='#fbbf24'; }
+      else if(st.isSnow){ cls='snow'; label='Snow expected'; amt=st.avg.toFixed(1)+' in. avg'; dotColor='#00a8e8'; }
+      else { cls=''; label='No snow'; dotColor='#334155'; }
+    }
+    html+='<div class="cal-day '+cls+'"><span class="num">'+d+'</span>'+(amt?'<span class="amt">'+amt+'</span>':'')+'<span class="label">'+label+'</span><span class="dot" style="background:'+dotColor+'"></span></div>';
+  }
+  grid.innerHTML=html;
+  var note=document.getElementById('calRangeNote'); if(note) note.textContent='Calendar shows '+fmtShort(today)+' to '+fmtShort(cutoff)+' for storm potential. Days beyond '+fmtShort(cutoff)+' are marked Not sufficient data and will update as the window moves forward.';
+  var det=document.getElementById('calDetails'); if(det){
+    var parts=[];
+    getStormDates().forEach(function(dd){
+      var k=isoDate(dd); var sd=stormData[k]||{ecmwf:0,gfs:0,icon:0}; var st=dayStats(sd);
+      parts.push(fmtShort(dd)+': Avg '+st.avg.toFixed(1)+' in. (ECMWF '+sd.ecmwf.toFixed(1)+', GFS '+sd.gfs.toFixed(1)+', ICON '+sd.icon.toFixed(1)+')'+(st.isStorm?' — STORM POTENTIAL':''));
+    });
+    det.textContent=parts.join(' • ');
+  }
+  var cn=document.getElementById('calLiveNote'); if(cn) cn.textContent='Status: '+overviewDataStatus+'. Rescan to update.';
+}
+function renderTenday(){
+  var list=document.getElementById('tendayList'); if(!list) return;
+  var dates=getStormDates().slice(0,10);
+  var html='';
+  dates.forEach(function(d){
+    var key=isoDate(d); var sd=stormData[key]||{ecmwf:0,gfs:0,icon:0}; var st=dayStats(sd);
+    var label=st.isStorm?'STORM POTENTIAL': st.isVariation?'Large variation': st.isSnow?'Snow expected':'No snow';
+    html+='<div class="day"><b>'+fmtDay(d)+'</b><span>'+label+'</span><span>—</span><span>—</span><span class="snow">'+st.avg.toFixed(1)+' in. avg</span></div>';
+  });
+  list.innerHTML=html;
+  var note=document.getElementById('tendayNote'); if(note) note.textContent='Next 10 days: '+fmtShort(dates[0])+' to '+fmtShort(dates[dates.length-1])+' for '+currentLoc.name+'.';
+}
+
+// ---------- LOCATION ----------
+function loadSavedLoc(){ try{ var s=localStorage.getItem('snowLoc'); if(s){ var p=JSON.parse(s); if(p && p.lat && p.lon){ currentLoc=p; } } }catch(e){} }
+function saveLoc(){ try{ localStorage.setItem('snowLoc', JSON.stringify(currentLoc)); }catch(e){} }
+function updateLocUI(){
+  var els=document.querySelectorAll('.loc-name'); for(var i=0;i<els.length;i++) els[i].textContent=currentLoc.name;
+  var hl=document.getElementById('headerLoc'); if(hl) hl.textContent=(currentLoc.name+', '+(currentLoc.state||'')).toUpperCase();
+  var hc=document.getElementById('headerCoords'); if(hc) hc.textContent=currentLoc.lat.toFixed(2)+'\u00B0N '+Math.abs(currentLoc.lon).toFixed(2)+'\u00B0W';
+  var ht=document.getElementById('headerTitle'); if(ht) ht.textContent=currentLoc.name;
+  var cl=document.getElementById('currentLocLabel'); if(cl) cl.textContent=currentLoc.name+', '+(currentLoc.state||'');
+  var cc=document.getElementById('currentLocCoords'); if(cc) cc.textContent=currentLoc.lat.toFixed(2)+'\u00B0N, '+Math.abs(currentLoc.lon).toFixed(2)+'\u00B0W';
+  var rn=document.getElementById('radarLocNote'); if(rn) rn.textContent='Currently centered on '+currentLoc.name+', '+(currentLoc.state||'')+'.';
+  var rv=document.getElementById('rainViewerLink'); if(rv) rv.href='https://www.rainviewer.com/map.html?loc='+currentLoc.lat+','+currentLoc.lon+',7&oFa=0&oC=0&oU=0&oCS=1&oF=0&oAP=0&rm=1&c=1&o=83&lm=0&th=0&sm=1&sn=1';
+  var wl=document.getElementById('windyLink'); if(wl) wl.href='https://www.windy.com/-Rain-thunder-rain?rain,'+currentLoc.lat+','+currentLoc.lon+',7';
+  radarLoaded=false; var frame=document.getElementById('radarFrame'); if(frame){ frame.src='about:blank'; frame.style.display='none'; }
+  var ph=document.getElementById('radarPlaceholder'); if(ph) ph.style.display='block';
+  var lbt=document.getElementById('loadRadarBtnText'); if(lbt) lbt.textContent='Load ECMWF Radar Map for '+currentLoc.name;
+  updateFutureOverview('saved');
+}
+function resetLocation(){ currentLoc={name:'Waukesha', state:'Wisconsin', lat:42.97, lon:-88.23, key:'waukesha'}; saveLoc(); updateLocUI(); setStatusLine('locStatus','Location set to Waukesha. Rescanning.', 'done'); runScanner(document.getElementById('rescanBtn')); }
+function useMyLocation(btn){
+  setBtnLoading(btn, 'useMyLocText', 'Locating...', true); setStatusLine('locStatus','Requesting location. Please allow location access if asked.', 'loading');
+  if(!navigator.geolocation){ setBtnLoading(btn, 'useMyLocText', '', false); document.getElementById('useMyLocText').textContent='Use My Location'; setStatusLine('locStatus','Location is not supported in this browser. Use search instead.', 'error'); return; }
+  navigator.geolocation.getCurrentPosition(function(pos){
+    currentLoc={name:'My Location', state:'', lat:pos.coords.latitude, lon:pos.coords.longitude, key:'myloc'}; saveLoc(); updateLocUI();
+    setBtnLoading(btn, 'useMyLocText', '', false); document.getElementById('useMyLocText').textContent='Use My Location';
+    setStatusLine('locStatus','Location set to your current location ('+pos.coords.latitude.toFixed(2)+', '+pos.coords.longitude.toFixed(2)+'). Rescanning.', 'done'); runScanner(document.getElementById('rescanBtn'));
+  }, function(err){ setBtnLoading(btn, 'useMyLocText', '', false); document.getElementById('useMyLocText').textContent='Use My Location'; setStatusLine('locStatus','Location access was denied or unavailable. Use search instead.', 'error'); }, {timeout:8000});
+}
+function searchLocation(btn){
+  var input=document.getElementById('locSearch'); var q=(input?input.value:'').trim(); if(!q){ setStatusLine('locStatus','Type a city or ZIP first.', 'error'); return; }
+  var b=btn||document.getElementById('searchLocBtn'); setBtnLoading(b, 'searchLocText', 'Searching...', true); setStatusLine('locStatus','Searching for '+q+'. Please wait.', 'loading');
+  var url='https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(q)+'&count=5&language=en&format=json';
+  fetch(url).then(function(r){return r.json();}).then(function(j){
+    setBtnLoading(b, 'searchLocText', '', false); document.getElementById('searchLocText').textContent='Search';
+    var box=document.getElementById('locSearchResults'); if(!box) return;
+    if(!j.results || j.results.length===0){ box.innerHTML='<p style="font-size:13px">No results for '+q+'. Try a city name or ZIP.</p>'; setStatusLine('locStatus','No results found.', 'error'); return; }
+    var html='<p style="font-size:13px;margin-bottom:6px">Select a result:</p>';
+    for(var i=0;i<j.results.length;i++){ var r=j.results[i]; html+='<button type="button" class="mini-btn" style="margin:3px" onclick="pickSearchResult('+r.latitude+','+r.longitude+',\''+(r.name.replace(/'/g,""))+'\',\''+((r.admin1||'').replace(/'/g,""))+'\')">'+r.name+(r.admin1?', '+r.admin1:'')+(r.country?', '+r.country:'')+'</button>'; }
+    box.innerHTML=html; setStatusLine('locStatus','Found '+j.results.length+' results for '+q+'. Select one.', 'done');
+  }).catch(function(){ setBtnLoading(b, 'searchLocText', '', false); document.getElementById('searchLocText').textContent='Search'; setStatusLine('locStatus','Search failed. Check connection and try again.', 'error'); });
+}
+function pickSearchResult(lat, lon, name, admin1){
+  currentLoc={name:name, state:admin1||'', lat:lat, lon:lon, key:'search'}; saveLoc(); updateLocUI();
+  var box=document.getElementById('locSearchResults'); if(box) box.innerHTML='';
+  var inp=document.getElementById('locSearch'); if(inp) inp.value=name;
+  setStatusLine('locStatus','Location set to '+name+(admin1?', '+admin1:'')+'. Rescanning models for this location.', 'done'); runScanner(document.getElementById('rescanBtn'));
+}
+function setBtnLoading(btn, textElId, loadingText, isLoading){
+  if(!btn) return; var txt = textElId ? document.getElementById(textElId) : null;
+  if(isLoading){ btn.disabled = true; btn.classList.add('btn-loading'); if(txt){ txt.dataset.orig = txt.textContent; txt.textContent = loadingText; } if(!btn.querySelector('.spinner')){ var s=document.createElement('span'); s.className='spinner'; btn.insertBefore(s, btn.firstChild); } }
+  else { btn.disabled = false; btn.classList.remove('btn-loading'); var sp = btn.querySelector('.spinner'); if(sp) sp.remove(); if(txt && txt.dataset.orig){ txt.textContent = txt.dataset.orig; } }
+}
+function setStatusLine(id, text, type){ var el=document.getElementById(id); if(!el) return; el.textContent=text; el.className='status-line '+(type||''); }
+function showTab(id, btn){
+  var bar=document.getElementById('tabLoadingBar'); if(bar) bar.classList.add('show');
+  var status=document.getElementById('tabStatus'); if(status){ status.textContent='Loading '+id.replace('page-','')+'...'; status.className='status-line loading'; }
+  var label = btn ? btn.querySelector('.tab-label') : null; var origLabel = label ? label.textContent : '';
+  if(btn){ btn.classList.add('loading'); if(label) label.textContent='Loading...'; }
+  setTimeout(function(){
+    var pages=document.querySelectorAll('.page'); for(var i=0;i<pages.length;i++){ pages[i].classList.remove('show'); }
+    var el=document.getElementById(id); if(el) el.classList.add('show');
+    var navBtns=document.querySelectorAll('nav button'); for(var j=0;j<navBtns.length;j++){ navBtns[j].classList.remove('active'); var l=navBtns[j].querySelector('.tab-label'); if(l && navBtns[j].dataset.origLabel) l.textContent=navBtns[j].dataset.origLabel; navBtns[j].classList.remove('loading'); }
+    if(btn){ btn.classList.add('active'); if(label) label.textContent=origLabel; } else { var auto=document.querySelector('[data-tab="'+id+'"]'); if(auto) auto.classList.add('active'); }
+    if(bar) bar.classList.remove('show'); if(status){ var name=id.replace('page-',''); status.textContent=name.charAt(0).toUpperCase()+name.slice(1)+' tab loaded.'; status.className='status-line done'; }
+    window.scrollTo(0,0); if(id==='page-average'){ calcLive(); renderGraph(); } if(id==='page-calendar'){ renderCalendar(); } if(id==='page-timeline'){ renderTimeline(); }
+  }, 180);
+  var all=document.querySelectorAll('nav button'); for(var k=0;k<all.length;k++){ if(!all[k].dataset.origLabel){ var ll=all[k].querySelector('.tab-label'); if(ll) all[k].dataset.origLabel=ll.textContent; } }
+}
+function updateFutureOverview(mode){
+  if(mode) overviewDataStatus=mode;
+  var e=state.euro, g=state.gfs, ic=state.icon; var avg=(e+g+ic)/3; var noG=(e+ic)/2; var spread=Math.max(e,g,ic)-Math.min(e,g,ic);
+  var upd=document.getElementById('overviewUpdated'); if(upd) upd.textContent = overviewDataStatus==='live' ? 'Last updated: Live scan — '+new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : 'Last updated: Saved values';
+  var t48=document.getElementById('ov48Title'); var x48=document.getElementById('ov48Text');
+  if(hourlyData && hourlyData.length>0){
+    var maxT=Math.max.apply(null, hourlyData.map(function(x){return x.temp;})); var minT=Math.min.apply(null, hourlyData.map(function(x){return x.temp;})); var snowH=hourlyData.filter(function(x){return x.snow>0;}).length;
+    if(t48) t48.textContent=Math.round(minT)+'\u00B0 to '+Math.round(maxT)+'\u00B0 \u2022 '+snowH+' snow hours';
+    if(x48) x48.textContent = snowH===0 ? 'No snow expected in the next 48 hours for '+currentLoc.name+'. See Timeline / Calendar for storm potential in the next 14 days.' : 'Snow expected in '+snowH+' of 48 hours for '+currentLoc.name+'.';
+  }
+  var pt=document.getElementById('ovPeriodTitle'); if(pt) pt.textContent='Average '+avg.toFixed(1)+' in. \u2022 Range '+spread.toFixed(1)+' in.';
+  var px=document.getElementById('ovPeriodText'); if(px) px.textContent='Next 7 days ('+fmtShort(getGraphRange().start)+' to '+fmtShort(getGraphRange().end)+'): ECMWF '+e.toFixed(1)+' in. GFS '+g.toFixed(1)+' in. ICON '+ic.toFixed(1)+' in. Without GFS: '+noG.toFixed(1)+' in.';
+  var verdict=document.getElementById('overviewVerdict'); if(verdict) verdict.textContent = spread<2 ? 'Assessment for '+currentLoc.name+': Models agree for next 7 days. Check Timeline / Calendar for storm potential in days 8-14.' : 'Assessment for '+currentLoc.name+': Models differ for next 7 days. Check Timeline / Calendar for storm potential in days 8-14.';
+  updateStormHighlight();
+}
+
+// ---------- GRAPH - NEXT 7 DAYS ----------
+function toggleLine(key, btn){
+  hiddenLines[key]=!hiddenLines[key];
+  var all=document.querySelectorAll('[data-line="'+key+'"]');
+  for(var i=0;i<all.length;i++){ all[i].classList.toggle('off', hiddenLines[key]); var names={ecmwf:'ECMWF', gfs:'GFS', icon:'ICON', avg:'Average'}; all[i].textContent=(hiddenLines[key]?'Show ':'Hide ')+names[key]; }
+  renderGraph();
+}
+function buildLineSVG(){
+  var dates=getGraphDates();
+  var labels={}; dates.forEach(function(d){ labels[isoDate(d)]=fmtShort(d); });
+  var maxVal=0; dates.forEach(function(d){ var dd=graphData[isoDate(d)]; if(!dd) return; var avg=(dd.ecmwf+dd.gfs+dd.icon)/3; maxVal=Math.max(maxVal, dd.ecmwf, dd.gfs, dd.icon, avg); });
+  if(maxVal<1) maxVal=1; if(maxVal<2) maxVal=2;
+  var W=640, H=280, PL=46, PR=20, PT=18, PB=36; var chartW=W-PL-PR, chartH=H-PT-PB;
+  function xPos(idx){ return PL + (idx/(dates.length-1))*chartW; }
+  function yPos(v){ return PT + chartH - (v/maxVal)*chartH; }
+  var svg='<svg class="line-chart-svg" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg"><title>Line graph of snow potential by model - next 7 days</title>';
+  var steps=4;
+  for(var s=0;s<=steps;s++){ var v=(maxVal/steps)*s; var y=yPos(v); svg+='<line x1="'+PL+'" y1="'+y+'" x2="'+(W-PR)+'" y2="'+y+'" stroke="#334155" stroke-width="1" opacity="0.6"/>'; svg+='<text x="'+(PL-6)+'" y="'+(y+4)+'" font-size="11" fill="#94a3b8" text-anchor="end">'+v.toFixed(1)+' in.</text>'; }
+  for(var xi=0;xi<dates.length;xi++){ var xp=xPos(xi); svg+='<line x1="'+xp+'" y1="'+(PT+chartH)+'" x2="'+xp+'" y2="'+(PT+chartH+5)+'" stroke="#334155"/>'; svg+='<text x="'+xp+'" y="'+(H-10)+'" font-size="11" fill="#cbd5e1" text-anchor="middle">'+labels[isoDate(dates[xi])]+'</text>'; }
+  function lineFor(getVal, color, dashed, key){
+    if(hiddenLines[key]) return '';
+    var pts=''; var circles='';
+    for(var idx=0;idx<dates.length;idx++){ var val=getVal(graphData[isoDate(dates[idx])]||{ecmwf:0,gfs:0,icon:0}); var x=xPos(idx), y=yPos(val); pts+=(idx===0?'M':' L')+x.toFixed(1)+' '+y.toFixed(1)+' '; circles+='<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+color+'" stroke="#0a0f1a" stroke-width="1.5"><title>'+labels[isoDate(dates[idx])]+': '+val.toFixed(1)+' in.</title></circle>'; circles+='<text x="'+x+'" y="'+(y-10)+'" font-size="11" font-weight="700" fill="'+color+'" text-anchor="middle">'+(val>=0.3?val.toFixed(1):'')+'</text>'; }
+    var dash = dashed ? ' stroke-dasharray="7 5"' : '';
+    return '<path d="'+pts+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"'+dash+'/>' + circles;
+  }
+  svg+=lineFor(function(d){return d.ecmwf;}, '#38bdf8', false, 'ecmwf');
+  svg+=lineFor(function(d){return d.gfs;}, '#ef4444', false, 'gfs');
+  svg+=lineFor(function(d){return d.icon;}, '#facc15', false, 'icon');
+  svg+=lineFor(function(d){return (d.ecmwf+d.gfs+d.icon)/3;}, '#22c55e', true, 'avg');
+  svg+='</svg>'; return {svg:svg, maxVal:maxVal, dates:dates, labels:labels};
+}
+function renderGraph(){
+  var built=buildLineSVG();
+  var c1=document.getElementById('lineGraphContainer'); if(c1) c1.innerHTML=built.svg;
+  var c2=document.getElementById('lineGraphContainerAvg'); if(c2) c2.innerHTML=built.svg;
+  var maxLabels=document.querySelectorAll('.graphMaxLabel'); for(var i=0;i<maxLabels.length;i++) maxLabels[i].textContent='Scale: 0 to '+built.maxVal.toFixed(1)+' in. (Y-axis)';
+  var totE=0, totG=0, totI=0; built.dates.forEach(function(d){ var dd=graphData[isoDate(d)]||{ecmwf:0,gfs:0,icon:0}; totE+=dd.ecmwf; totG+=dd.gfs; totI+=dd.icon; });
+  var avgTot=(totE+totG+totI)/3;
+  var sum=document.getElementById('graphSummary'); if(sum) sum.textContent='Totals next 7 days for '+currentLoc.name+' ('+fmtShort(built.dates[0])+' to '+fmtShort(built.dates[built.dates.length-1])+'): ECMWF '+totE.toFixed(1)+' in. GFS '+totG.toFixed(1)+' in. ICON '+totI.toFixed(1)+' in. Average '+avgTot.toFixed(1)+' in.';
+  var sumA=document.getElementById('graphSummaryAvg'); if(sumA) sumA.textContent='Same totals as Now page for '+currentLoc.name+': ECMWF '+totE.toFixed(1)+' in. GFS '+totG.toFixed(1)+' in. ICON '+totI.toFixed(1)+' in. Average '+avgTot.toFixed(1)+' in.';
+  var parts=[]; built.dates.forEach(function(d){ var dd2=graphData[isoDate(d)]||{ecmwf:0,gfs:0,icon:0}; var av=(dd2.ecmwf+dd2.gfs+dd2.icon)/3; parts.push(built.labels[isoDate(d)]+': ECMWF '+dd2.ecmwf.toFixed(1)+', GFS '+dd2.gfs.toFixed(1)+', ICON '+dd2.icon.toFixed(1)+', Avg '+av.toFixed(1)); });
+  var table=document.getElementById('graphTable'); if(table) table.textContent=parts.join(' • ');
+  var tableA=document.getElementById('graphTableAvg'); if(tableA) tableA.textContent=parts.join(' • ');
+  var gu=document.getElementById('graphUpdated'); if(gu) gu.textContent='Graph last updated: '+(overviewDataStatus==='live'?'Live scan — '+new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Saved values');
+}
+
+// ---------- HOURLY ----------
+function cText(code){
+  if(code===0) return 'Clear'; if(code===1||code===2) return 'Partly cloudy'; if(code===3) return 'Cloudy';
+  if(code===45||code===48) return 'Fog'; if(code===51||code===53||code===55) return 'Drizzle'; if(code===61||code===63||code===65) return 'Rain'; if(code===66||code===67) return 'Freezing rain';
+  if(code===71||code===73||code===75||code===77) return 'Snow'; if(code===80||code===81||code===82) return 'Rain showers'; if(code===85||code===86) return 'Snow showers'; if(code===95) return 'Thunderstorm'; return 'Cloudy';
+}
+function emojiFor(code, isDay){
+  if(code===0) return isDay?'Sunny':'Clear night'; if(code===1||code===2) return 'Partly cloudy'; if(code===3) return 'Cloudy';
+  if(code===61||code===63||code===65||code===80||code===81||code===82) return 'Rain'; if(code===71||code===73||code===75||code===85||code===86) return 'Snow'; if(code===95) return 'Thunderstorm'; return 'Cloudy';
+}
+function filterHourly(mode, btn){
+  hourlyFilter=mode; var btns=document.querySelectorAll('.hourly-tabs button'); for(var i=0;i<btns.length;i++) btns[i].classList.remove('active'); if(btn) btn.classList.add('active'); renderHourly();
+}
+function hourHTML(h, isFirst){
+  var hr=h.time.getHours(); var label=isFirst?'Now':(hr===0?'12 AM':hr<12?hr+' AM':hr===12?'12 PM':(hr-12)+' PM');
+  return '<div class="hour '+(h.isTomorrow?'tomorrow':'today')+'"><div style="font-size:11px;color:#94a3b8">'+(h.isTomorrow?'Tomorrow':'Today')+'<br>'+h.time.toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</div><div style="font-size:12px;font-weight:800;margin:4px 0">'+label+'</div><div style="font-size:13px">'+emojiFor(h.code,h.isDay)+'</div><div class="t">'+Math.round(h.temp)+'&deg;</div><div style="font-size:11px;color:#cbd5e1">'+cText(h.code)+'</div><div style="font-size:11px;color:#7dd3fc">'+h.prob+'% precip</div><div style="font-size:11px;color:#7dd3fc;font-weight:800">'+(h.snow>0?(h.snow/2.54).toFixed(1)+' in. snow':'No snow')+'</div></div>';
+}
+function renderHourly(){
+  if(!hourlyData || hourlyData.length===0){
+    var saved=[]; var base=new Date(); base.setMinutes(0,0,0); var temps=[39,42,47,50,52,50,47,44,42,40,38,37,36,35,34,33,32,31,30,29,28,27,26,26,26,28,32,36,39,41,41,40,38,36,34,32,30,28,27,26,26,26,25,25,24,24,23,23];
+    for(var i=0;i<48;i++){ var t=new Date(base); t.setHours(base.getHours()+i); var isTom=t.getDate()!==base.getDate(); saved.push({time:t, temp:temps[i]||35, code:(i>=6 && i<=10)?61: i===0?1:3, isDay:(t.getHours()>=7 && t.getHours()<=17), prob:(i>=6 && i<=10)?40:10, snow:0, isTomorrow:isTom}); }
+    hourlyData=saved;
+  }
+  // Now page strip
+  var wrap=document.getElementById('hourly48');
+  if(wrap){
+    var filtered=hourlyData.filter(function(h){ if(hourlyFilter==='today') return !h.isTomorrow; if(hourlyFilter==='tomorrow') return h.isTomorrow; if(hourlyFilter==='snow') return h.snow>0; return true; });
+    if(filtered.length===0) wrap.innerHTML='<p style="padding:12px">No snow hours in the next 48 hours. Check Timeline / Calendar for storm potential in the next 14 days.</p>';
+    else wrap.innerHTML=filtered.map(function(h,i){ return hourHTML(h, i===0 && hourlyFilter==='all'); }).join('');
+  }
+  // Hourly page - broken into days
+  var d1=document.getElementById('hourlyDay1'); var d2=document.getElementById('hourlyDay2');
+  var todayHours=hourlyData.filter(function(h){return !h.isTomorrow;});
+  var tomHours=hourlyData.filter(function(h){return h.isTomorrow;});
+  if(d1) d1.innerHTML = todayHours.length? todayHours.map(function(h,i){return hourHTML(h,i===0);}).join('') : '<p>No data.</p>';
+  if(d2) d2.innerHTML = tomHours.length? tomHours.map(function(h){return hourHTML(h,false);}).join('') : '<p>No data.</p>';
+  var t1=document.getElementById('hourlyDay1Title'); if(t1 && todayHours.length) t1.textContent='Day 1 — '+fmtDay(todayHours[0].time);
+  var t2=document.getElementById('hourlyDay2Title'); if(t2 && tomHours.length) t2.textContent='Day 2 — '+fmtDay(tomHours[0].time);
+  var s1=document.getElementById('hourlyDay1Sub'); if(s1 && todayHours.length){ var snow1=todayHours.filter(function(x){return x.snow>0;}).length; s1.textContent='High '+Math.round(Math.max.apply(null,todayHours.map(function(x){return x.temp;})))+'°, Low '+Math.round(Math.min.apply(null,todayHours.map(function(x){return x.temp;})))+'°. Snow hours: '+snow1+' of '+todayHours.length+'.'; }
+  var s2=document.getElementById('hourlyDay2Sub'); if(s2 && tomHours.length){ var snow2=tomHours.filter(function(x){return x.snow>0;}).length; s2.textContent='High '+Math.round(Math.max.apply(null,tomHours.map(function(x){return x.temp;})))+'°, Low '+Math.round(Math.min.apply(null,tomHours.map(function(x){return x.temp;})))+'°. Snow hours: '+snow2+' of '+tomHours.length+'.'; }
+  var note=document.getElementById('hourly48Note'); if(note){ var snowHours=hourlyData.filter(function(x){return x.snow>0;}).length; var maxTemp=Math.max.apply(null, hourlyData.map(function(x){return x.temp;})); var minTemp=Math.min.apply(null, hourlyData.map(function(x){return x.temp;})); note.textContent='48-hour range for '+currentLoc.name+': High '+Math.round(maxTemp)+'°, Low '+Math.round(minTemp)+'°. Snow hours: '+snowHours+' of 48. No snow in next 48 hours does NOT mean no storm in next 14 days — see Timeline / Calendar.'; }
+  var summ=document.getElementById('hourlySnowSummary'); if(summ){ var sh=hourlyData.filter(function(x){return x.snow>0;}).length; summ.textContent= sh===0 ? 'No snow in the next 48 hours for '+currentLoc.name+'. This is normal — the storm potential is in the next 14 days, not the next 48 hours. See Timeline / Calendar.' : 'Snow in '+sh+' of 48 hours for '+currentLoc.name+'.'; }
+  updateFutureOverview();
+}
+
+// ---------- RADAR ----------
+function updateSelectedModel(){
+  var totals={ ecmwf:state.euro, gfs:state.gfs, icon:state.icon, hrrr:null, nam:null, ukmo:null };
+  var label=document.getElementById('selectedModelLabel'); var totalEl=document.getElementById('selectedModelTotal');
+  var names={ecmwf:'ECMWF', gfs:'GFS', icon:'ICON', hrrr:'HRRR', nam:'NAM', ukmo:'UKMO'};
+  if(label) label.textContent = names[selectedModelKey] || selectedModelKey.toUpperCase();
+  if(totalEl){ var v=totals[selectedModelKey]; totalEl.textContent = (v===null || v===undefined) ? 'Not sufficient data - 48 to 84 hour range only' : v.toFixed(1)+' in.'; }
+  var links=document.querySelectorAll('#radarModelBar a'); for(var i=0;i<links.length;i++){ links[i].classList.remove('selected'); if(links[i].getAttribute('data-total-key')===selectedModelKey && links[i].getAttribute('data-product')===selectedProduct) links[i].classList.add('selected'); }
+}
+function windyUrl(product, overlay){ return 'https://embed.windy.com/embed2.html?lat='+currentLoc.lat+'&lon='+currentLoc.lon+'&detailLat='+currentLoc.lat+'&detailLon='+currentLoc.lon+'&zoom=7&level=surface&overlay='+overlay+'&product='+product+'&menu=&message=true&marker=&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=default&metricTemp=default&radarRange=-1'; }
+function loadRadar(btn){
+  var frame=document.getElementById('radarFrame'); var ph=document.getElementById('radarPlaceholder');
+  setBtnLoading(btn, 'loadRadarBtnText', 'Loading Map...', true); setStatusLine('radarStatus','Loading ECMWF map for '+currentLoc.name+'. Please wait.', 'loading');
+  selectedModelKey='ecmwf'; selectedProduct='ecmwf'; selectedOverlay='rain'; updateSelectedModel();
+  setTimeout(function(){ if(!frame) return; frame.src=windyUrl('ecmwf','rain'); radarLoaded=true; frame.style.display='block'; if(ph) ph.style.display='none'; setBtnLoading(btn, 'loadRadarBtnText', '', false); var txt=document.getElementById('loadRadarBtnText'); if(txt) txt.textContent='Map Loaded - Select Another Model to Change'; setStatusLine('radarStatus','ECMWF map requested for '+currentLoc.name+'. If it remains blank after 10 seconds, use RainViewer below.', 'done'); setTimeout(function(){ if(txt) txt.textContent='Reload ECMWF Map for '+currentLoc.name; }, 3000); }, 400);
+}
+document.addEventListener('click', function(e){
+  var a=e.target.closest ? e.target.closest('a[target="radarFrame"]') : null;
+  if(a){ e.preventDefault(); var frame=document.getElementById('radarFrame'); var ph=document.getElementById('radarPlaceholder'); var model=a.getAttribute('data-model')||'Selected model'; var key=a.getAttribute('data-total-key')||'ecmwf'; var prod=a.getAttribute('data-product')||'ecmwf'; var over=a.getAttribute('data-overlay')||'rain'; selectedModelKey=key; selectedProduct=prod; selectedOverlay=over; updateSelectedModel(); if(frame){ frame.src=windyUrl(prod, over); frame.style.display='block'; radarLoaded=true; } if(ph) ph.style.display='none'; setStatusLine('radarStatus','Loading '+model+' map for '+currentLoc.name+'. Please wait.', 'loading'); setTimeout(function(){ setStatusLine('radarStatus', model+' map requested for '+currentLoc.name+'. Total accumulation for '+model+' is shown above.', 'done'); }, 1200); }
+});
+
+// ---------- SCAN ----------
+function fetchTimeout(url, ms){ return Promise.race([fetch(url).then(function(r){return r.json();}), new Promise(function(_,rej){ setTimeout(function(){rej(new Error('timeout'));}, ms); })]); }
+function setStatus(key, mode){
+  var icon=document.getElementById('icon-'+key); var status=document.getElementById('status-'+key); if(!icon||!status) return;
+  if(mode==='loading'){ icon.className='scan-icon loading'; icon.textContent='..'; status.textContent='Scanning'; status.style.color='#fbbf24'; }
+  if(mode==='done'){ icon.className='scan-icon done'; icon.textContent='OK'; status.textContent='Complete'; status.style.color='#22c55e'; }
+  if(mode==='fail'){ icon.className='scan-icon fail'; icon.textContent='--'; status.textContent='Unavailable. Saved value retained.'; status.style.color='#ef4444'; }
+}
+function setProgress(done, total, label){ var f=document.getElementById('progressFill'); if(f) f.style.width=(done/total*100)+'%'; var t=document.getElementById('scanProgressText'); if(t) t.textContent=label+' ('+done+'/'+total+')'; }
+function safeEl(id){ return document.getElementById(id); }
+function updateAllAccumulation(){
+  var e=state.euro, g=state.gfs, ic=state.icon; var avg=(e+g+ic)/3; var noG=(e+ic)/2;
+  var map=[['accumECMWF', e], ['accumGFS', g], ['accumICON', ic], ['accumAvg', avg],['accumECMWF2', e], ['accumGFS2', g], ['accumICON2', ic], ['accumAvg2', avg],['radarAccumECMWF', e], ['radarAccumGFS', g], ['radarAccumICON', ic], ['radarAccumAvg', avg]];
+  for(var i=0;i<map.length;i++){ var el=safeEl(map[i][0]); if(el) el.textContent=map[i][1].toFixed(1)+' in.'; }
+  var n1=safeEl('accumNote'); if(n1) n1.textContent='Without GFS: '+noG.toFixed(1)+' in. for '+currentLoc.name+' (next 7 days).';
+  var n2=safeEl('accumNote2'); if(n2) n2.textContent='Without GFS: '+noG.toFixed(1)+' in. (next 7 days).';
+  var n14=safeEl('accum14Note'); if(n14) n14.textContent='14-day storm check totals: ECMWF '+state14.euro.toFixed(1)+' in. GFS '+state14.gfs.toFixed(1)+' in. ICON '+state14.icon.toFixed(1)+' in. — see Timeline / Calendar for which days.';
+  updateSelectedModel(); updateFutureOverview();
+}
+function updateAverage(){
+  var e=state.euro,g=state.gfs,ic=state.icon; var vals=[e,g,ic]; var avg=(e+g+ic)/3; var noG=(e+ic)/2; var spread=Math.max.apply(null,vals)-Math.min.apply(null,vals); var conf=Math.max(5,Math.min(95,100-spread*8));
+  var el; el=safeEl('avgBig'); if(el) el.textContent=avg.toFixed(1)+' in.';
+  el=safeEl('avgDetail'); if(el) el.textContent='('+e.toFixed(1)+' + '+g.toFixed(1)+' + '+ic.toFixed(1)+') / 3 = '+avg.toFixed(1)+' in. for '+currentLoc.name+' — next 7 days';
+  el=safeEl('avgNoGFS'); if(el) el.innerHTML='Without GFS: <b>'+noG.toFixed(1)+' in.</b>';
+  el=safeEl('avgConfidence'); if(el) el.textContent='Confidence: '+Math.round(conf)+' percent. Range '+spread.toFixed(1)+' in. '+(spread<2?'Models are in agreement.':'Models differ.');
+  el=safeEl('avgVerdict'); if(el) el.textContent=spread<2?'Assessment: Models are in agreement. The average is reliable.':g>e*3?'Assessment: GFS is substantially higher than the other models. The value without GFS is more representative.':'Assessment: Models are approaching agreement.';
+  el=safeEl('stormHeadline'); if(el) el.textContent='GFS '+g.toFixed(1)+' in. compared with ECMWF '+e.toFixed(1)+' in. — next 7 days';
+  el=safeEl('stormSub'); if(el) el.textContent='Current scan for '+currentLoc.name+': GFS '+g.toFixed(1)+' in. ECMWF '+e.toFixed(1)+' in. ICON '+ic.toFixed(1)+' in. Average '+avg.toFixed(1)+' in. — next 7 days. 14-day totals in Timeline / Calendar.';
+  el=safeEl('modelsAvgText'); if(el) el.textContent='Average next 7 days: '+avg.toFixed(1)+' in. Without GFS: '+noG.toFixed(1)+' in. Range: '+spread.toFixed(1)+' in.';
+  el=safeEl('modelsVerdict'); if(el) el.textContent=spread<2?'Assessment: Models are in agreement. Confidence is high.':'Assessment: Models differ. Confidence is low.';
+  el=safeEl('barAvg'); if(el) el.style.width=Math.min(100,avg*8+10)+'%';
+  el=safeEl('chipTrust'); if(el) el.textContent='Confidence: '+Math.round(conf)+' percent';
+  el=safeEl('alertBox'); if(el) el.innerHTML='<b>Model comparison for '+currentLoc.name+' — next 7 days:</b> GFS '+g.toFixed(1)+' in., ECMWF '+e.toFixed(1)+' in., ICON '+ic.toFixed(1)+' in. Average '+avg.toFixed(1)+' in. 14-day storm potential is in Timeline / Calendar.';
+  updateAllAccumulation(); calcLive(); updateFutureOverview();
+}
+function calcLive(){
+  var e=state.euro, g=state.gfs, ic=state.icon;
+  var noG=(e+ic)/2;
+  var a=(e+g+ic+noG)/4;
+  var s=Math.max(e,g,ic,noG)-Math.min(e,g,ic,noG);
+  var roE=safeEl('roEuro'); if(roE) roE.textContent=e.toFixed(1)+' in.';
+  var roG=safeEl('roGFS'); if(roG) roG.textContent=g.toFixed(1)+' in.';
+  var roI=safeEl('roICON'); if(roI) roI.textContent=ic.toFixed(1)+' in.';
+  var roN=safeEl('roNBM'); if(roN) roN.textContent=noG.toFixed(1)+' in.';
+  var out=safeEl('out'); if(out) out.textContent=a.toFixed(1)+' in.';
+  var det=safeEl('det'); if(det) det.textContent='('+e.toFixed(1)+' + '+g.toFixed(1)+' + '+ic.toFixed(1)+' + '+noG.toFixed(1)+') / 4 = '+a.toFixed(1)+' in. — next 7 days';
+  var nog=safeEl('nog'); if(nog) nog.textContent=noG.toFixed(1)+' in.';
+  var conf=safeEl('conf'); if(conf) conf.textContent='Confidence: '+Math.round(Math.max(5,100-s*8))+' percent. Range '+s.toFixed(1)+' in.';
+  var interp=safeEl('avgInterpretation'); if(interp) interp.textContent=s<2?'Models are in agreement.':'Models differ.';
+}
+function recalcAverage(btn){
+  setBtnLoading(btn, 'recalcBtnText', 'Calculating...', true); setStatusLine('recalcStatus','Recalculating from live scanned values. Please wait.', 'loading');
+  setTimeout(function(){ calcLive(); updateAllAccumulation(); renderGraph(); updateFutureOverview('saved'); setBtnLoading(btn, 'recalcBtnText', '', false); var txt=document.getElementById('recalcBtnText'); if(txt) txt.textContent='Recalculate Average'; setStatusLine('recalcStatus','Average recalculated from live values for '+currentLoc.name+'.', 'done'); }, 350);
+}
+function resetToLive(btn){
+  setBtnLoading(btn, 'resetLiveText', 'Resetting...', true); setStatusLine('recalcStatus','Resetting to live values from last scan.', 'loading');
+  setTimeout(function(){ calcLive(); updateAllAccumulation(); renderGraph(); updateFutureOverview('saved'); setBtnLoading(btn, 'resetLiveText', '', false); var txt=document.getElementById('resetLiveText'); if(txt) txt.textContent='Reset to Live Values'; setStatusLine('recalcStatus','Reset to live values for '+currentLoc.name+'.', 'done'); }, 300);
+}
+var scanning=false;
+async function runScanner(btn){
+  if(scanning) return; scanning=true;
+  var rescanBtn = btn || document.getElementById('rescanBtn');
+  setBtnLoading(rescanBtn, 'rescanBtnText', 'Scanning...', true); setStatusLine('rescanStatus','Scan started for '+currentLoc.name+'. Checking models one at a time.', 'loading');
+  var ht=safeEl('headerTime'); if(ht) ht.textContent=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  var LAT=currentLoc.lat, LON=currentLoc.lon;
+  var gRange=getGraphRange(); var sRange=getStormRange();
+  var gStart=isoDate(gRange.start), gEnd=isoDate(gRange.end);
+  var sStart=isoDate(sRange.start), sEnd=isoDate(sRange.end);
+  initEmptyData();
+  // ECMWF - fetch 14-day range once, split into 7-day graph + 14-day storm
+  setStatus('ecmwf','loading'); setProgress(0,4,'Step 1 of 4: ECMWF'); setStatusLine('rescanStatus','Step 1 of 4: Checking ECMWF for '+currentLoc.name+'. Please wait.', 'loading');
+  try{
+    var j1=await fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&daily=snowfall_sum&timezone=auto&start_date='+sStart+'&end_date='+sEnd+'&models=ecmwf_ifs',6000);
+    var tot7=0, tot14=0;
+    j1.daily.time.forEach(function(dateStr, idx){
+      var v=cmToIn(j1.daily.snowfall_sum[idx]);
+      if(stormData[dateStr]) stormData[dateStr].ecmwf=v;
+      tot14+=v;
+      if(dateStr>=gStart && dateStr<=gEnd){ if(graphData[dateStr]) graphData[dateStr].ecmwf=v; tot7+=v; }
+    });
+    state.euro=tot7; state14.euro=tot14;
+    var r1=safeEl('result-ecmwf'); if(r1) r1.textContent='ECMWF for '+currentLoc.name+': '+tot7.toFixed(1)+' in. next 7 days, '+tot14.toFixed(1)+' in. next 14 days. Daily (in.): '+j1.daily.time.map(function(d,i){ return d.slice(5)+': '+cmToIn(j1.daily.snowfall_sum[i]).toFixed(1); }).join(' | ');
+    var b1=safeEl('bullet-ecmwf'); if(b1) b1.textContent='ECMWF: '+tot7.toFixed(1)+' in. next 7 days, '+tot14.toFixed(1)+' in. next 14 days.';
+    setStatus('ecmwf','done');
+    var s1=safeEl('accumECMWFStatus'); if(s1) s1.textContent='Live'; var s1b=safeEl('radarAccumECMWFStatus'); if(s1b) s1b.textContent='Live'; var roS1=safeEl('roEuroStatus'); if(roS1) roS1.textContent='Live';
+    renderGraph(); renderTimeline(); renderCalendar(); renderTenday(); updateStormHighlight();
+  }catch(e){ var re=safeEl('result-ecmwf'); if(re) re.textContent='ECMWF: Unavailable. Saved value retained.'; var be=safeEl('bullet-ecmwf'); if(be) be.textContent='ECMWF: Saved value (live data unavailable)'; setStatus('ecmwf','fail'); }
+  setProgress(1,4,'ECMWF complete. GFS next.'); updateAverage();
+  setStatus('gfs','loading'); setStatusLine('rescanStatus','Step 2 of 4: Checking GFS for '+currentLoc.name+'. Please wait.', 'loading');
+  try{
+    var j2=await fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&daily=snowfall_sum&timezone=auto&start_date='+sStart+'&end_date='+sEnd+'&models=gfs_seamless',6000);
+    var tot7b=0, tot14b=0;
+    j2.daily.time.forEach(function(dateStr, idx){
+      var v=cmToIn(j2.daily.snowfall_sum[idx]);
+      if(stormData[dateStr]) stormData[dateStr].gfs=v;
+      tot14b+=v;
+      if(dateStr>=gStart && dateStr<=gEnd){ if(graphData[dateStr]) graphData[dateStr].gfs=v; tot7b+=v; }
+    });
+    state.gfs=tot7b; state14.gfs=tot14b;
+    var r2=safeEl('result-gfs'); if(r2) r2.textContent='GFS for '+currentLoc.name+': '+tot7b.toFixed(1)+' in. next 7 days, '+tot14b.toFixed(1)+' in. next 14 days. Daily (in.): '+j2.daily.time.map(function(d,i){ return d.slice(5)+': '+cmToIn(j2.daily.snowfall_sum[i]).toFixed(1); }).join(' | ');
+    var b2=safeEl('bullet-gfs'); if(b2) b2.textContent='GFS: '+tot7b.toFixed(1)+' in. next 7 days, '+tot14b.toFixed(1)+' in. next 14 days.';
+    setStatus('gfs','done');
+    var s2=safeEl('accumGFSStatus'); if(s2) s2.textContent='Live'; var s2b=safeEl('radarAccumGFSStatus'); if(s2b) s2b.textContent='Live'; var roS2=safeEl('roGFSStatus'); if(roS2) roS2.textContent='Live';
+    renderGraph(); renderTimeline(); renderCalendar(); renderTenday(); updateStormHighlight();
+  }catch(e){ var rg=safeEl('result-gfs'); if(rg) rg.textContent='GFS: Unavailable. Saved value retained.'; var bg=safeEl('bullet-gfs'); if(bg) bg.textContent='GFS: Saved value (live data unavailable)'; setStatus('gfs','fail'); }
+  setProgress(2,4,'GFS complete. ICON next.'); updateAverage();
+  setStatus('icon','loading'); setStatusLine('rescanStatus','Step 3 of 4: Checking ICON for '+currentLoc.name+'. Please wait.', 'loading');
+  try{
+    var j3=await fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&daily=snowfall_sum&timezone=auto&start_date='+sStart+'&end_date='+sEnd+'&models=icon_seamless',6000);
+    var tot7c=0, tot14c=0;
+    j3.daily.time.forEach(function(dateStr, idx){
+      var v=cmToIn(j3.daily.snowfall_sum[idx]);
+      if(stormData[dateStr]) stormData[dateStr].icon=v;
+      tot14c+=v;
+      if(dateStr>=gStart && dateStr<=gEnd){ if(graphData[dateStr]) graphData[dateStr].icon=v; tot7c+=v; }
+    });
+    state.icon=tot7c; state14.icon=tot14c;
+    var r3=safeEl('result-icon'); if(r3) r3.textContent='ICON for '+currentLoc.name+': '+tot7c.toFixed(1)+' in. next 7 days, '+tot14c.toFixed(1)+' in. next 14 days. Daily (in.): '+j3.daily.time.map(function(d,i){ return d.slice(5)+': '+cmToIn(j3.daily.snowfall_sum[i]).toFixed(1); }).join(' | ');
+    var b3=safeEl('bullet-icon'); if(b3) b3.textContent='ICON: '+tot7c.toFixed(1)+' in. next 7 days, '+tot14c.toFixed(1)+' in. next 14 days.';
+    setStatus('icon','done');
+    var s3=safeEl('accumICONStatus'); if(s3) s3.textContent='Live'; var s3b=safeEl('radarAccumICONStatus'); if(s3b) s3b.textContent='Live'; var roS3=safeEl('roICONStatus'); if(roS3) roS3.textContent='Live';
+    renderGraph(); renderTimeline(); renderCalendar(); renderTenday(); updateStormHighlight();
+  }catch(e){ var ri=safeEl('result-icon'); if(ri) ri.textContent='ICON: Unavailable. Saved value retained.'; var bi=safeEl('bullet-icon'); if(bi) bi.textContent='ICON: Saved value (live data unavailable)'; setStatus('icon','fail'); }
+  setProgress(3,4,'ICON complete. Current weather next.'); updateAverage();
+  setStatus('current','loading'); setStatusLine('rescanStatus','Step 4 of 4: Checking current weather and hourly forecast for '+currentLoc.name+'. Please wait.', 'loading');
+  try{
+    var j4=await fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,precipitation_probability,snowfall,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,snowfall_sum&timezone=auto&forecast_days=3&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch',5000);
+    var cur=j4.current;
+    var ct=safeEl('curTemp'); if(ct) ct.textContent=Math.round(cur.temperature_2m)+'\u00B0';
+    var cc=safeEl('curCond'); if(cc) cc.textContent=cText(cur.weather_code);
+    var cf=safeEl('curFeels'); if(cf) cf.textContent=Math.round(cur.apparent_temperature)+'\u00B0';
+    var rc=safeEl('result-current'); if(rc) rc.textContent='Current weather for '+currentLoc.name+': '+Math.round(cur.temperature_2m)+'\u00B0, '+cText(cur.weather_code)+'. Feels like '+Math.round(cur.apparent_temperature)+'\u00B0. Wind '+Math.round(cur.wind_speed_10m)+' mph. Humidity '+cur.relative_humidity_2m+' percent.';
+    var ca=safeEl('chipAlert'); if(ca) ca.textContent='Live data received for '+currentLoc.name;
+    var ut=safeEl('updatedText'); if(ut) ut.textContent='Scan complete for '+currentLoc.name+': '+new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    if(j4.hourly && j4.hourly.time){
+      var baseDate=new Date(j4.hourly.time[0]); var newHourly=[];
+      for(var hi=0; hi<Math.min(48, j4.hourly.time.length); hi++){ var ht=new Date(j4.hourly.time[hi]); var isTomH = ht.getDate()!==baseDate.getDate(); newHourly.push({time:ht, temp:j4.hourly.temperature_2m[hi], code:j4.hourly.weather_code[hi], isDay:j4.hourly.is_day[hi], prob:j4.hourly.precipitation_probability[hi]||0, snow:j4.hourly.snowfall[hi]||0, isTomorrow:isTomH}); }
+      hourlyData=newHourly; renderHourly();
+      var hn=safeEl('hourlyLiveNote'); if(hn) hn.textContent='Live 48-hour forecast updated for '+currentLoc.name+'.';
+    }
+    setStatus('current','done');
+  }catch(e){ var rc2=safeEl('result-current'); if(rc2) rc2.textContent='Current weather: Unavailable. Saved value retained.'; setStatus('current','fail'); renderHourly(); }
+  setProgress(4,4,'Scan complete'); updateAverage(); renderGraph(); renderTimeline(); renderCalendar(); renderTenday(); updateFutureOverview('live'); updateStormHighlight();
+  setBtnLoading(rescanBtn, 'rescanBtnText', '', false); var txt=document.getElementById('rescanBtnText'); if(txt) txt.textContent='Rescan Models';
+  setStatusLine('rescanStatus','Scan complete for '+currentLoc.name+'. All models checked. Timeline / Calendar updated for next 14 days.', 'done');
+  var la=safeEl('liveAlert'); if(la) la.textContent='Scan complete.'; scanning=false;
+}
+window.addEventListener('load', function(){
+  loadSavedLoc(); updateLocUI(); showTab('page-home', document.querySelector('[data-tab="page-home"]'));
+  renderGraph(); renderHourly(); renderTimeline(); renderCalendar(); renderTenday(); updateFutureOverview('saved'); updateStormHighlight();
+  setTimeout(function(){ try{ calcLive(); }catch(e){} }, 300);
+  setTimeout(function(){ runScanner(document.getElementById('rescanBtn')); }, 600);
+});
+</script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snow Forecast</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0a0f1a;color:#e5e7eb}
+  header{background:linear-gradient(180deg,#0b2a5a,#0ea5e9);padding:18px 14px;text-align:center;position:sticky;top:0;z-index:50}
+  header h1{font-size:26px;text-transform:uppercase;line-height:1.1}
+  header p{font-size:12px;opacity:.9;margin-top:6px}
+  nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+  nav button{background:#1e293b;color:white;padding:9px 14px;border-radius:999px;font-weight:700;font-size:13px;border:1px solid #2a364a;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px}
+  nav button.active{background:white;color:#0f172a}
+  nav button.loading{opacity:.6;cursor:wait}
+  .wrap{max-width:920px;margin:0 auto;padding:14px}
+  .page{display:none}
+  .page.show{display:block}
+  .card{background:#111827;border:1px solid #2a364a;border-radius:20px;padding:16px;margin-bottom:12px}
+  .card p,.card li{color:#cbd5e1;line-height:1.5;font-size:14px}
+  .card h2{font-size:18px;margin-bottom:10px}
+  .card h3{font-size:15px;margin-bottom:6px}
+  .notice{background:#fbbf24;color:#111827;border-radius:12px;padding:12px;margin-bottom:12px}
+  .big{font-size:64px;font-weight:900;line-height:1}
+  .chip{display:inline-block;background:#0f172a;border:1px solid #2a364a;padding:5px 10px;border-radius:999px;font-size:12px;margin:3px 3px 0 0}
+  .btn{display:block;background:#00a8e8;color:white;text-align:center;text-decoration:none;padding:12px;border-radius:999px;font-weight:800;margin-top:10px}
+  .btn-ghost{background:#1e293b;border:1px solid #2a364a}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+  @media(max-width:650px){.grid{grid-template-columns:repeat(2,1fr)}}
+  .tile{background:#0f172a;border:1px solid #2a364a;border-radius:14px;padding:12px}
+  .tile span{font-size:11px;color:#94a3b8;text-transform:uppercase;font-weight:700}
+  .tile b{font-size:18px;display:block}
+  .hourly{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+  .hour{min-width:86px;background:#0f172a;border:1px solid #2a364a;border-radius:16px;padding:12px 8px;text-align:center;flex-shrink:0}
+  .hour .t{font-size:22px;font-weight:900}
+  .hour.today{border-color:#00a8e8}
+  .hour.tomorrow{border-color:#475569}
+  .day{display:grid;grid-template-columns:90px 1fr 50px 50px 80px;gap:8px;padding:12px 4px;border-top:1px solid #2a364a;align-items:center}
+  .day:first-child{border-top:0}
+  .snow{color:#7dd3fc;font-weight:800;text-align:right}
+  .bar{height:8px;background:#334155;border-radius:99px;overflow:hidden;margin:6px 0}
+  .fill{height:100%;background:#00a8e8}
+  .cal-head{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:11px;color:#94a3b8;font-weight:800;margin:8px 0}
+  .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+  .cal-day{background:#111827;border:1px solid #2a364a;border-radius:14px;height:110px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;text-align:center;overflow:hidden}
+  .cal-day.blank{background:transparent;border:1px dashed #1e293b;opacity:.35}
+  .cal-day.snow{border:2px solid #00a8e8;background:#082f49}
+  .cal-day.variation{border:2px solid #fbbf24;background:#3a2a0a}
+  .cal-day.potential{border:2px solid #a78bfa;background:#1e1b3a}
+  .cal-day.insufficient{border:1px dashed #475569;background:#0f172a;opacity:.85}
+  .cal-day.insufficient .label{color:#94a3b8;font-style:italic}
+  .cal-day .num{font-size:18px;font-weight:900;line-height:1}
+  .cal-day .label{font-size:11px;line-height:1.2;color:#cbd5e1}
+  .cal-day .amt{font-size:11px;font-weight:800;color:#7dd3fc;line-height:1.2}
+  .cal-day .dot{width:6px;height:6px;border-radius:50%;background:#00a8e8;margin-top:auto}
+  .cal-day.variation .dot{background:#fbbf24}
+  .cal-day.potential .dot{background:#a78bfa}
+  .cal-day.insufficient .dot{background:#475569}
+  @media(max-width:650px){.cal-day{height:98px;padding:8px 2px}.cal-day .num{font-size:16px}.cal-day .label{font-size:10px}.cal-day .amt{font-size:10px}}
+  details{background:#0f172a;border:1px solid #2a364a;border-radius:14px;padding:12px;margin-bottom:8px}
+  details summary{cursor:pointer;font-weight:800;font-size:14px;list-style:none}
+  details summary::-webkit-details-marker{display:none}
+  details[open]{border-color:#00a8e8}
+  details p{font-size:14px;color:#cbd5e1;line-height:1.5;margin-top:6px}
+  .model-bar{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  .model-bar a{background:#1e293b;border:1px solid #2a364a;color:white;text-decoration:none;padding:9px 12px;border-radius:999px;font-size:12px;font-weight:800}
+  .model-bar a.selected{background:white;color:#0f172a}
+  .radar-box{border-radius:20px;overflow:hidden;border:1px solid #2a364a;background:#000;margin-bottom:12px;min-height:540px}
+  iframe.radar{width:100%;height:540px;border:0;display:block;background:#000}
+  input[type="text"]{width:100%;padding:11px;border-radius:12px;border:1px solid #2a364a;background:#0f172a;color:white;margin:6px 0;font-size:16px;font-family:inherit}
+  .footer{text-align:center;opacity:.5;font-size:12px;padding:18px}
+  .timeline-item{border-left:3px solid #00a8e8;padding:0 0 14px 14px;margin-left:6px}
+  .timeline-item.potential{border-left-color:#a78bfa}
+  .timeline-item.variation{border-left-color:#fbbf24}
+  ul{padding-left:18px} li{margin-bottom:6px}
+  .scan-row{display:flex;gap:10px;align-items:flex-start;padding:12px;border-top:1px solid #2a364a}
+  .scan-row:first-child{border-top:0}
+  .scan-icon{width:32px;height:32px;border-radius:50%;background:#1e293b;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;font-weight:800}
+  .scan-icon.done{background:#22c55e}
+  .scan-icon.loading{background:#fbbf24}
+  .scan-icon.fail{background:#ef4444}
+  .scan-status{font-size:11px;color:#94a3b8;font-weight:700;text-transform:uppercase}
+  .scan-result{font-size:14px;color:#e5e7eb;line-height:1.5}
+  .progress-bar{height:8px;background:#334155;border-radius:99px;overflow:hidden;margin:10px 0}
+  .progress-fill{height:100%;background:#00a8e8;width:0%;transition:width .4s}
+  .avg-box{background:linear-gradient(135deg,#0b2a5a,#0ea5e9);border-radius:20px;padding:18px;text-align:center;margin-top:12px}
+  .avg-box .num{font-size:52px;font-weight:900;line-height:1}
+  .mini-btn{background:#1e293b;border:1px solid #2a364a;color:white;padding:8px 14px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px}
+  .mini-btn:disabled{opacity:.6;cursor:wait}
+  .spinner{width:12px;height:12px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;display:inline-block;animation:spin .7s linear infinite;flex-shrink:0}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .btn-loading{opacity:.65;pointer-events:none}
+  .status-line{font-size:12px;color:#94a3b8;margin-top:8px;min-height:16px}
+  .status-line.loading{color:#fbbf24}
+  .status-line.done{color:#22c55e}
+  .tab-loading-bar{height:3px;background:#334155;overflow:hidden;display:none}
+  .tab-loading-bar.show{display:block}
+  .tab-loading-bar div{height:100%;width:40%;background:#00a8e8;animation:slide 1s infinite}
+  @keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+  .accum-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+  @media(max-width:650px){.accum-grid{grid-template-columns:repeat(2,1fr)}}
+  .accum-tile{background:#0f172a;border:1px solid #2a364a;border-radius:14px;padding:12px;text-align:center}
+  .accum-tile span{font-size:11px;color:#94a3b8;text-transform:uppercase;font-weight:700}
+  .accum-tile b{font-size:22px;display:block;margin-top:4px}
+  .accum-tile.highlight{background:#082f49;border-color:#00a8e8}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0;font-size:12px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .line-swatch{width:22px;height:4px;border-radius:2px;display:inline-block}
+  .line-swatch.dashed{background:repeating-linear-gradient(90deg,#22c55e 0 6px, transparent 6px 10px)}
+  .graph-wrap{background:#0f172a;border:1px solid #2a364a;border-radius:16px;padding:14px;margin-top:10px;overflow-x:auto}
+  .hourly-tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+  .hourly-tabs button{background:#1e293b;border:1px solid #2a364a;color:white;padding:7px 12px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}
+  .hourly-tabs button.active{background:white;color:#0f172a}
+  .line-toggle{background:#1e293b;border:1px solid #2a364a;color:white;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}
+  .line-toggle.off{opacity:.4;text-decoration:line-through}
+  .line-chart-svg{width:100%;min-width:600px;height:280px;display:block}
+  .overview-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  @media(max-width:650px){.overview-grid{grid-template-columns:1fr}}
+  .overview-tile{background:#0f172a;border:1px solid #2a364a;border-radius:14px;padding:12px}
+  .overview-tile span{font-size:11px;color:#94a3b8;text-transform:uppercase;font-weight:700}
+  .overview-tile b{font-size:16px;display:block;margin:4px 0}
+  .overview-tile p{font-size:13px}
+  .loc-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .loc-row input{flex:1;min-width:180px}
+  .readonly-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}
+  @media(max-width:650px){.readonly-grid{grid-template-columns:repeat(2,1fr)}}
+  .readonly-tile{background:#0f172a;border:1px solid #2a364a;border-radius:14px;padding:12px;text-align:center}
+  .readonly-tile span{font-size:11px;color:#94a3b8;text-transform:uppercase;font-weight:700}
+  .readonly-tile b{font-size:22px;display:block;margin-top:4px}
+  .readonly-tile small{font-size:11px;color:#94a3b8}
+  .storm-highlight{background:linear-gradient(135deg,#2e1065,#7c3aed);border:1px solid #a78bfa;border-radius:20px;padding:16px;margin-bottom:12px}
+  .storm-highlight.none{background:#111827;border-color:#2a364a}
+</style>
+</head>
+<body>
+
+<header>
+  <div style="font-size:11px;letter-spacing:1px"><span id="headerLoc">WAUKESHA, WISCONSIN</span> &bull; <span id="headerCoords">42.97&deg;N 88.23&deg;W</span> &bull; <span id="headerTime">November 28, 2026</span></div>
+  <h1><span id="headerTitle">Waukesha</span> Snow Forecast</h1>
+  <p><span id="updatedText">Saved forecast shown. Model scan will update in the background.</span></p>
+  <nav>
+    <button type="button" data-tab="page-home" class="active" onclick="showTab('page-home', this)"><span class="tab-label">Now</span></button>
+    <button type="button" data-tab="page-hourly" onclick="showTab('page-hourly', this)"><span class="tab-label">Hourly</span></button>
+    <button type="button" data-tab="page-tenday" onclick="showTab('page-tenday', this)"><span class="tab-label">10-Day</span></button>
+    <button type="button" data-tab="page-models" onclick="showTab('page-models', this)"><span class="tab-label">Models</span></button>
+    <button type="button" data-tab="page-timeline" onclick="showTab('page-timeline', this)"><span class="tab-label">Timeline</span></button>
+    <button type="button" data-tab="page-calendar" onclick="showTab('page-calendar', this)"><span class="tab-label">Calendar</span></button>
+    <button type="button" data-tab="page-radar" onclick="showTab('page-radar', this)"><span class="tab-label">Radar</span></button>
+    <button type="button" data-tab="page-average" onclick="showTab('page-average', this)"><span class="tab-label">Average</span></button>
+  </nav>
+  <div class="tab-loading-bar" id="tabLoadingBar"><div></div></div>
+  <div id="tabStatus" class="status-line" style="color:#cbd5e1">Now tab loaded.</div>
+</header>
+
+<div class="wrap">
+
+  <!-- NOW -->
+  <div id="page-home" class="page show">
+    <div class="card">
+      <h2>Location</h2>
+      <p style="font-size:13px">Search for any city or ZIP, or use your current location. Changing location updates everything.</p>
+      <p style="font-size:13px;margin-top:6px">Current: <b id="currentLocLabel">Waukesha, Wisconsin</b> &bull; <span id="currentLocCoords">42.97&deg;N, 88.23&deg;W</span></p>
+      <div class="loc-row" style="margin-top:10px">
+        <input type="text" id="locSearch" placeholder="Search city or ZIP — e.g. Madison, Chicago, 53072" onkeydown="if(event.key==='Enter'){searchLocation();}">
+        <button type="button" class="mini-btn" id="searchLocBtn" onclick="searchLocation(this)"><span id="searchLocText">Search</span></button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button type="button" class="mini-btn" id="useMyLocBtn" onclick="useMyLocation(this)"><span id="useMyLocText">Use My Location</span></button>
+        <button type="button" class="mini-btn" onclick="resetLocation()">Back to Waukesha</button>
+      </div>
+      <div id="locSearchResults" style="margin-top:8px"></div>
+      <div id="locStatus" class="status-line">Location is saved. Next time you open the page, it will use the last location you selected.</div>
+    </div>
+
+    <!-- STORM POTENTIAL HIGHLIGHT - 14 DAY LOOKAHEAD -->
+    <div class="storm-highlight" id="stormHighlightBox">
+      <h2 style="margin-bottom:6px">❄️ Winter Storm Potential &bull; Next 14 Days &bull; <span class="loc-name">Waukesha</span></h2>
+      <p id="stormHighlightText" style="font-size:14px">Checking next 14 days for storm potential. This looks further ahead than the 7-day graph so a storm just outside the graph still shows up here.</p>
+      <p id="stormHighlightDetail" style="font-size:13px;color:#ddd6fe;margin-top:6px"></p>
+    </div>
+
+    <div class="card">
+      <h2>Future Weather Overview &bull; <span class="loc-name">Waukesha</span></h2>
+      <p style="font-size:13px">Graph = next 7 days. Overview / Timeline / Calendar = next 14 days for storm potential. <span id="overviewUpdated">Last updated: Saved values</span></p>
+      <div class="overview-grid">
+        <div class="overview-tile"><span>Next 48 Hours</span><b id="ov48Title">39&deg; to 52&deg; &bull; Rain late</b><p id="ov48Text">No snow expected in the next 48 hours. Temperatures above freezing.</p></div>
+        <div class="overview-tile"><span>Next 7 Days &bull; Graph Window</span><b id="ovPeriodTitle">Average 0.0 in.</b><p id="ovPeriodText">Loading 7-day totals.</p></div>
+        <div class="overview-tile"><span>Days 8 to 14 &bull; Storm Watch</span><b id="ov1214Title">Checking…</b><p id="ov1214Text">This looks beyond the 7-day graph to catch storms forming in week 2.</p></div>
+        <div class="overview-tile" style="border-style:dashed"><span>Beyond 14 Days</span><b id="ovBeyondTitle">Not sufficient data</b><p id="ovBeyondText">Forecast range ends 14 days from today. Days beyond that do not have sufficient data yet. This section will update automatically when new data becomes available.</p></div>
+      </div>
+      <p id="overviewVerdict" style="font-size:13px;font-weight:800;margin-top:10px">Assessment: Checking models.</p>
+    </div>
+
+    <div class="notice" id="alertBox"><b>Model comparison:</b> Checking. <span id="liveAlert"></span></div>
+    <div class="card">
+      <div style="font-size:12px;color:#7dd3fc;font-weight:800">CURRENT CONDITIONS &bull; <span class="loc-name">WAUKESHA</span></div>
+      <div class="big" id="curTemp">39&deg;</div>
+      <div style="font-size:20px;font-weight:800"><span id="curCond">Fair</span> &bull; Feels like <span id="curFeels">34&deg;</span></div>
+      <p id="curMeta">High 52&deg; &bull; Low 37&deg; &bull; Wind SW 7 mph, gusts 12 &bull; Humidity 81%</p>
+      <span class="chip" id="chipAlert">No alerts</span><span class="chip">Graph: Next 7 days</span><span class="chip">Storm check: Next 14 days</span><span class="chip" id="chipTrust">Confidence: —</span>
+    </div>
+
+    <div class="card">
+      <h2>Hourly Forecast &bull; 48 Hours &bull; <span class="loc-name">Waukesha</span></h2>
+      <div class="hourly-tabs">
+        <button type="button" class="active" onclick="filterHourly('all', this)">All 48 Hours</button>
+        <button type="button" onclick="filterHourly('today', this)">Today Only</button>
+        <button type="button" onclick="filterHourly('tomorrow', this)">Tomorrow Only</button>
+        <button type="button" onclick="filterHourly('snow', this)">Snow Hours Only</button>
+      </div>
+      <div class="hourly" id="hourly48">Loading hourly forecast.</div>
+      <div id="hourly48Note" class="status-line">Saved: Today 39&deg; to 52&deg;, rain late.</div>
+    </div>
+
+    <div class="card">
+      <h2>Total Snow Accumulation &bull; Next 7 Days &bull; <span class="loc-name">Waukesha</span></h2>
+      <div class="accum-grid">
+        <div class="accum-tile"><span>ECMWF &bull; 7-Day</span><b id="accumECMWF">—</b><p style="font-size:11px;color:#94a3b8" id="accumECMWFStatus">Saved</p></div>
+        <div class="accum-tile"><span>GFS &bull; 7-Day</span><b id="accumGFS">—</b><p style="font-size:11px;color:#94a3b8" id="accumGFSStatus">Saved</p></div>
+        <div class="accum-tile"><span>ICON &bull; 7-Day</span><b id="accumICON">—</b><p style="font-size:11px;color:#94a3b8" id="accumICONStatus">Saved</p></div>
+        <div class="accum-tile highlight"><span>Average &bull; 7-Day</span><b id="accumAvg">—</b><p style="font-size:11px;color:#94a3b8" id="accumAvgStatus">Saved</p></div>
+      </div>
+      <p id="accumNote" style="font-size:12px;color:#94a3b8;margin-top:8px">Without GFS: —</p>
+      <p id="accum14Note" style="font-size:12px;color:#cbd5e1;margin-top:4px">14-day storm check totals are in the Storm Potential box above and on Timeline / Calendar.</p>
+    </div>
+
+    <div class="card">
+      <h2>Snow Potential by Model &bull; Next 7 Days &bull; Line Graph &bull; <span class="loc-name">Waukesha</span></h2>
+      <p style="font-size:13px">Daily snowfall by model, in inches. Graph is Today to +7 days. Storms beyond 7 days are shown in Timeline / Calendar, not here.</p>
+      <div class="legend">
+        <span><span class="line-swatch" style="background:#38bdf8"></span> ECMWF</span>
+        <span><span class="line-swatch" style="background:#ef4444"></span> GFS</span>
+        <span><span class="line-swatch" style="background:#facc15"></span> ICON</span>
+        <span><span class="line-swatch dashed"></span> Average</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="line-toggle" data-line="ecmwf" onclick="toggleLine('ecmwf', this)">Hide ECMWF</button>
+        <button type="button" class="line-toggle" data-line="gfs" onclick="toggleLine('gfs', this)">Hide GFS</button>
+        <button type="button" class="line-toggle" data-line="icon" onclick="toggleLine('icon', this)">Hide ICON</button>
+        <button type="button" class="line-toggle" data-line="avg" onclick="toggleLine('avg', this)">Hide Average</button>
+      </div>
+      <div class="graph-wrap">
+        <div id="lineGraphContainer">Loading line graph.</div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-top:6px"><span>0 in.</span><span class="graphMaxLabel">Scale: 0 to 12 in.</span><span>Higher line = More snow</span></div>
+      </div>
+      <p id="graphSummary" style="font-size:13px;margin-top:8px">Loading.</p>
+      <p id="graphUpdated" style="font-size:12px;color:#94a3b8">Graph last updated: Saved values</p>
+      <details><summary>Daily Values Used in Graph</summary><p id="graphTable">Loading.</p></details>
+    </div>
+
+    <div class="card">
+      <h2>Model Scan &bull; Next 7 Days for Graph + Next 14 Days for Storm Check &bull; <span class="loc-name">Waukesha</span></h2>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="mini-btn" id="rescanBtn" onclick="runScanner(this)"><span id="rescanBtnText">Rescan Models</span></button>
+        <span id="scanProgressText" style="font-size:12px;color:#94a3b8">Not started</span>
+      </div>
+      <div id="rescanStatus" class="status-line">Press Rescan Models to check for updated model data.</div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div id="scanList">
+        <div class="scan-row"><div class="scan-icon" id="icon-ecmwf">EU</div><div><div class="scan-status" id="status-ecmwf">Waiting</div><div class="scan-result" id="result-ecmwf">ECMWF: Waiting to scan.</div></div></div>
+        <div class="scan-row"><div class="scan-icon" id="icon-gfs">US</div><div><div class="scan-status" id="status-gfs">Waiting</div><div class="scan-result" id="result-gfs">GFS: Waiting to scan.</div></div></div>
+        <div class="scan-row"><div class="scan-icon" id="icon-icon">DE</div><div><div class="scan-status" id="status-icon">Waiting</div><div class="scan-result" id="result-icon">ICON: Waiting to scan.</div></div></div>
+        <div class="scan-row"><div class="scan-icon" id="icon-current">WX</div><div><div class="scan-status" id="status-current">Waiting</div><div class="scan-result" id="result-current">Current weather: Waiting to scan.</div></div></div>
+      </div>
+      <div class="avg-box">
+        <div style="font-size:12px;font-weight:800">COMBINED AVERAGE &bull; NEXT 7 DAYS</div>
+        <div class="num" id="avgBig">—</div>
+        <p id="avgDetail" style="color:white">Loading.</p>
+        <p id="avgNoGFS">Without GFS: <b>—</b></p>
+        <p id="avgConfidence" style="font-size:13px">Confidence: —</p>
+        <p id="avgVerdict" style="font-size:14px;font-weight:800;margin-top:8px">Assessment: Checking.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOURLY - BROKEN INTO DAYS, NOTHING ELSE -->
+  <div id="page-hourly" class="page">
+    <h2 style="margin-bottom:4px">Hourly Forecast &bull; 48 Hours &bull; Broken Into Days &bull; <span class="loc-name">Waukesha</span></h2>
+    <p style="font-size:13px;color:#94a3b8;margin-bottom:12px" id="hourlyPageIntro">Next 48 hours only. For the next 7 days, see the graph on Now. For storm potential beyond 7 days, see Timeline / Calendar.</p>
+    <div class="card"><h2 id="hourlyDay1Title">Day 1 — Today</h2><p id="hourlyDay1Sub" style="font-size:13px">Loading.</p><div class="hourly" id="hourlyDay1"></div></div>
+    <div class="card"><h2 id="hourlyDay2Title">Day 2 — Tomorrow</h2><p id="hourlyDay2Sub" style="font-size:13px">Loading.</p><div class="hourly" id="hourlyDay2"></div></div>
+    <div class="card"><h2>Snow Hours Summary</h2><p id="hourlySnowSummary">Loading.</p><p id="hourlyLiveNote" style="font-size:12px;color:#94a3b8;margin-top:6px"></p></div>
+  </div>
+
+  <!-- 10-DAY - DYNAMIC NEXT 10 DAYS -->
+  <div id="page-tenday" class="page">
+    <h2 style="margin-bottom:12px">Daily Forecast &bull; Next 10 Days &bull; <span class="loc-name">Waukesha</span></h2>
+    <p style="font-size:13px;color:#94a3b8;margin-bottom:10px" id="tendayNote">Loading 10-day range.</p>
+    <div class="card" id="tendayList">Loading daily forecast.</div>
+  </div>
+
+  <!-- MODELS -->
+  <div id="page-models" class="page">
+    <div class="card"><h2>Model Comparison &bull; Next 7 Days &bull; <span class="loc-name">Waukesha</span></h2><p id="stormHeadline" style="font-size:28px;font-weight:900">Checking models.</p><p id="stormSub">Loading.</p></div>
+    <div class="card"><h2>Total Snow Accumulation by Model &bull; Next 7 Days</h2><div class="accum-grid">
+      <div class="accum-tile"><span>ECMWF</span><b id="accumECMWF2">—</b></div>
+      <div class="accum-tile"><span>GFS</span><b id="accumGFS2">—</b></div>
+      <div class="accum-tile"><span>ICON</span><b id="accumICON2">—</b></div>
+      <div class="accum-tile highlight"><span>Average</span><b id="accumAvg2">—</b></div>
+    </div><p id="accumNote2" style="font-size:12px;color:#94a3b8;margin-top:8px">Without GFS: —</p></div>
+    <div class="card"><h2>14-Day Storm Check</h2><p id="modelsStormCheck">Checking next 14 days for storm potential.</p></div>
+    <div class="card"><h2>Results by Model</h2><ul>
+      <li id="bullet-ecmwf">ECMWF: Checking.</li>
+      <li id="bullet-gfs">GFS: Checking.</li>
+      <li id="bullet-icon">ICON: Checking.</li>
+    </ul></div>
+    <div class="card"><h2>Interpretation</h2><p id="modelsAvgText">Loading.</p><div class="bar"><div class="fill" id="barAvg" style="width:10%"></div></div><p id="modelsVerdict">Assessment: Checking.</p></div>
+  </div>
+
+  <!-- TIMELINE - NOW SHOWS STORM POTENTIAL FOR 14 DAYS -->
+  <div id="page-timeline" class="page">
+    <h2 style="margin-bottom:4px">Timeline &bull; Next 14 Days &bull; Storm Potential Included &bull; <span class="loc-name">Waukesha</span></h2>
+    <p style="font-size:13px;color:#94a3b8;margin-bottom:12px" id="timelineIntro">Timeline looks 14 days ahead. Purple = storm potential, Gold = large model disagreement, Blue = snow expected. If a storm is outside the 7-day graph, it will still appear here.</p>
+    <div class="card" id="timelineList">Loading timeline. Rescan will fill this in.</div>
+    <div class="card"><h3>How to read this</h3><ul><li><b>Purple:</b> Storm potential — average &gt; 1.0 in. OR any model &gt; 2.0 in. on that day</li><li><b>Gold:</b> Models disagree a lot — spread &gt; 3.0 in.</li><li><b>Blue:</b> Snow expected, models fairly agree</li><li><b>Gray:</b> No snow expected that day</li></ul><p style="font-size:12px;color:#94a3b8">If Timeline shows “No snow” for all 14 days and the scan says Green OK, the models really dropped the storm. If the scan says Red / Unavailable, Timeline is showing saved / fallback values.</p></div>
+  </div>
+
+  <!-- CALENDAR - NOW SHOWS STORM POTENTIAL FOR 14 DAYS -->
+  <div id="page-calendar" class="page">
+    <h2 style="margin-bottom:4px">Calendar &bull; This Month &bull; Storm Potential Included &bull; <span class="loc-name">Waukesha</span></h2>
+    <p style="font-size:14px;color:#94a3b8;margin-bottom:10px">Calendar looks 14 days ahead for storm potential. <span id="calLiveNote"></span></p>
+    <p style="font-size:13px;color:#cbd5e1;margin-bottom:10px" id="calRangeNote">Forecast range: Next 14 days from today.</p>
+    <div><span class="chip">Blue: Snow</span><span class="chip" style="background:#3a2a0a;color:#fbbf24">Gold: Large model variation</span><span class="chip" style="background:#1e1b3a;color:#a78bfa">Purple: Storm potential</span><span class="chip">Gray dashed: Not sufficient data</span></div>
+    <div class="cal-head"><div>SUN</div><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div></div>
+    <div class="cal" id="calGrid">Loading calendar.</div>
+    <div style="margin-top:14px"><details open><summary>Next 14 Days — Details</summary><p id="calDetails">Loading. Rescan will fill this in.</p></details></div>
+  </div>
+
+  <!-- RADAR -->
+  <div id="page-radar" class="page">
+    <h2 style="margin-bottom:4px">Radar &mdash; All Models &bull; <span class="loc-name">Waukesha</span></h2>
+    <p style="font-size:14px;color:#94a3b8;margin-bottom:10px">Radar is centered on the selected location. <span id="radarLocNote">Currently centered on Waukesha, Wisconsin.</span></p>
+    <div class="card">
+      <h2>Total Snow Accumulation &bull; Next 7 Days</h2>
+      <div class="accum-grid">
+        <div class="accum-tile"><span>ECMWF &bull; Total</span><b id="radarAccumECMWF">—</b><p style="font-size:11px;color:#94a3b8" id="radarAccumECMWFStatus">Saved</p></div>
+        <div class="accum-tile"><span>GFS &bull; Total</span><b id="radarAccumGFS">—</b><p style="font-size:11px;color:#94a3b8" id="radarAccumGFSStatus">Saved</p></div>
+        <div class="accum-tile"><span>ICON &bull; Total</span><b id="radarAccumICON">—</b><p style="font-size:11px;color:#94a3b8" id="radarAccumICONStatus">Saved</p></div>
+        <div class="accum-tile highlight"><span>Average &bull; Total</span><b id="radarAccumAvg">—</b><p style="font-size:11px;color:#94a3b8" id="radarAccumAvgStatus">Saved</p></div>
+      </div>
+      <p id="radarAccumNote" style="font-size:12px;color:#94a3b8;margin-top:8px">Without GFS: — &bull; Selected model: <b id="selectedModelLabel">ECMWF</b> &bull; Selected model total: <b id="selectedModelTotal">—</b></p>
+    </div>
+    <div class="card"><h3>Select a Model</h3>
+      <div class="model-bar" id="radarModelBar">
+        <a href="#" target="radarFrame" data-model="ECMWF" data-total-key="ecmwf" data-product="ecmwf" data-overlay="rain">ECMWF</a>
+        <a href="#" target="radarFrame" data-model="GFS" data-total-key="gfs" data-product="gfs" data-overlay="rain">GFS</a>
+        <a href="#" target="radarFrame" data-model="HRRR" data-total-key="hrrr" data-product="hrrr" data-overlay="rain">HRRR</a>
+        <a href="#" target="radarFrame" data-model="ICON" data-total-key="icon" data-product="iconEu" data-overlay="rain">ICON</a>
+        <a href="#" target="radarFrame" data-model="NAM" data-total-key="nam" data-product="nam" data-overlay="rain">NAM</a>
+        <a href="#" target="radarFrame" data-model="UKMO" data-total-key="ukmo" data-product="ukv" data-overlay="rain">UKMO</a>
+        <a href="#" target="radarFrame" data-model="Snow - ECMWF" data-total-key="ecmwf" data-product="ecmwf" data-overlay="snow">Snow &mdash; ECMWF</a>
+        <a href="#" target="radarFrame" data-model="Snow - GFS" data-total-key="gfs" data-product="gfs" data-overlay="snow">Snow &mdash; GFS</a>
+      </div>
+      <button type="button" class="mini-btn" id="loadRadarBtn" onclick="loadRadar(this)"><span id="loadRadarBtnText">Load ECMWF Radar Map</span></button>
+      <div id="radarStatus" class="status-line">Map not yet loaded.</div>
+    </div>
+    <div class="radar-box" id="radarBox">
+      <div id="radarPlaceholder" style="padding:40px 20px;text-align:center;color:#94a3b8">
+        <p style="font-size:16px;color:white;font-weight:800">Radar Map</p>
+        <p style="margin-top:8px">Select Load ECMWF Radar Map to display the map.</p>
+      </div>
+      <iframe class="radar" id="radarFrame" name="radarFrame" loading="lazy" src="about:blank" style="display:none"></iframe>
+    </div>
+    <div class="card"><h3>Additional Sources</h3><a class="btn btn-ghost" id="rainViewerLink" href="https://www.rainviewer.com/map.html?loc=42.97,-88.23,7&oFa=0&oC=0&oU=0&oCS=1&oF=0&oAP=0&rm=1&c=1&o=83&lm=0&th=0&sm=1&sn=1" target="_blank" rel="noopener">Open RainViewer for This Location</a><a class="btn btn-ghost" id="windyLink" href="https://www.windy.com/-Rain-thunder-rain?rain,42.97,-88.23,7" target="_blank" rel="noopener">Open Windy in New Tab for This Location</a><a class="btn btn-ghost" href="https://radar.weather.gov/ridge/standard/KMKX_loop.gif" target="_blank" rel="noopener">Open NWS Milwaukee Radar</a></div>
+  </div>
+
+  <!-- AVERAGE - READ ONLY -->
+  <div id="page-average" class="page">
+    <h2 style="margin-bottom:12px">Average Report &bull; Next 7 Days &bull; <span class="loc-name">Waukesha</span></h2>
+    <div class="card">
+      <h3>Live Values From Scan — Read Only</h3>
+      <p style="font-size:13px">These values come from the model scan. They cannot be edited, so they cannot get stuck.</p>
+      <div class="readonly-grid">
+        <div class="readonly-tile"><span>ECMWF &bull; 7-Day</span><b id="roEuro">—</b><small id="roEuroStatus">Saved</small></div>
+        <div class="readonly-tile"><span>GFS &bull; 7-Day</span><b id="roGFS">—</b><small id="roGFSStatus">Saved</small></div>
+        <div class="readonly-tile"><span>ICON &bull; 7-Day</span><b id="roICON">—</b><small id="roICONStatus">Saved</small></div>
+        <div class="readonly-tile" style="border-color:#00a8e8;background:#082f49"><span>Blended Estimate</span><b id="roNBM">—</b><small>Without GFS average</small></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="mini-btn" id="recalcBtn" onclick="recalcAverage(this)"><span id="recalcBtnText">Recalculate Average</span></button>
+        <button type="button" class="mini-btn" id="resetLiveBtn" onclick="resetToLive(this)"><span id="resetLiveText">Reset to Live Values</span></button>
+      </div>
+      <div id="recalcStatus" class="status-line">Live values shown. Scanner will update these values.</div>
+    </div>
+    <div class="card" style="text-align:center;background:linear-gradient(135deg,#0b2a5a,#0ea5e9)">
+      <div style="font-size:12px;font-weight:800">AVERAGE &bull; TOTAL SNOW ACCUMULATION &bull; NEXT 7 DAYS</div>
+      <div id="out" style="font-size:52px;font-weight:900">—</div>
+      <p id="det" style="color:white">Loading.</p>
+      <p>Without GFS: <b id="nog">—</b></p>
+      <p id="conf">Confidence: —</p>
+    </div>
+    <div class="card">
+      <h2>Snow Potential by Model &bull; Next 7 Days &bull; Line Graph &bull; <span class="loc-name">Waukesha</span></h2>
+      <div class="legend">
+        <span><span class="line-swatch" style="background:#38bdf8"></span> ECMWF</span>
+        <span><span class="line-swatch" style="background:#ef4444"></span> GFS</span>
+        <span><span class="line-swatch" style="background:#facc15"></span> ICON</span>
+        <span><span class="line-swatch dashed"></span> Average</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="line-toggle" data-line="ecmwf" onclick="toggleLine('ecmwf', this)">Hide ECMWF</button>
+        <button type="button" class="line-toggle" data-line="gfs" onclick="toggleLine('gfs', this)">Hide GFS</button>
+        <button type="button" class="line-toggle" data-line="icon" onclick="toggleLine('icon', this)">Hide ICON</button>
+        <button type="button" class="line-toggle" data-line="avg" onclick="toggleLine('avg', this)">Hide Average</button>
+      </div>
+      <div class="graph-wrap">
+        <div id="lineGraphContainerAvg">Loading line graph.</div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-top:6px"><span>0 in.</span><span class="graphMaxLabel">Scale: 0 to 12 in.</span><span>Higher line = More snow</span></div>
+      </div>
+      <p id="graphSummaryAvg" style="font-size:13px;margin-top:8px">Same totals as Now page.</p>
+      <details><summary>Daily Values</summary><p id="graphTableAvg">Loading.</p></details>
+    </div>
+    <div class="card"><h3>Interpretation</h3><ul><li>Under 1 in.: Flurries only</li><li>1 to 3 in.: Light snow</li><li>3 to 6 in.: Plowable snow</li><li>Over 6 in.: Major event, models in agreement</li></ul><p id="avgInterpretation">Current assessment: Checking.</p></div>
+  </div>
+
+  <div class="footer"><span class="loc-name">Waukesha</span> Snow Forecast &bull; Data: Open-Meteo (ECMWF, GFS, ICON), Windy, NWS Milwaukee &bull; This is not an official forecast. For official warnings, refer to weather.gov / NWS Milwaukee.</div>
+</div>
+
+<script>
+// ---------- DATE HELPERS - DYNAMIC, NO HARDCODED DEC 5-11 ----------
+function startOfToday(){ var d=new Date(); d.setHours(0,0,0,0); return d; }
+function isoDate(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function addDays(d,n){ var x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function fmtDay(d){ return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); }
+function fmtShort(d){ return d.toLocaleDateString('en-US',{month:'short',day:'numeric'}); }
+function getGraphRange(){ var s=startOfToday(); return {start:s, end:addDays(s,7)}; } // 8 points: today to +7
+function getStormRange(){ var s=startOfToday(); return {start:s, end:addDays(s,14)}; } // 15 points for Timeline/Calendar
+function getGraphDates(){ var r=getGraphRange(); var arr=[]; for(var i=0;i<=7;i++) arr.push(addDays(r.start,i)); return arr; }
+function getStormDates(){ var r=getStormRange(); var arr=[]; for(var i=0;i<=14;i++) arr.push(addDays(r.start,i)); return arr; }
+
+// ---------- STATE ----------
+// graphData: key = ISO date, value {ecmwf, gfs, icon} in INCHES (already /2.54 converted)
+// stormData: same but for 14-day window
+var graphData = {};
+var stormData = {};
+var state = {euro:0, gfs:0, icon:0}; // 7-day totals
+var state14 = {euro:0, gfs:0, icon:0}; // 14-day totals
+var hourlyData = [];
+var hourlyFilter = 'all';
+var hiddenLines = {ecmwf:false, gfs:false, icon:false, avg:false};
+var overviewDataStatus = 'saved';
+var currentLoc = {name:'Waukesha', state:'Wisconsin', lat:42.97, lon:-88.23, key:'waukesha'};
+var radarLoaded=false; var selectedModelKey='ecmwf'; var selectedProduct='ecmwf'; var selectedOverlay='rain';
+
+function initEmptyData(){
+  graphData={}; stormData={};
+  getGraphDates().forEach(function(d){ graphData[isoDate(d)]={ecmwf:0,gfs:0,icon:0}; });
+  getStormDates().forEach(function(d){ stormData[isoDate(d)]={ecmwf:0,gfs:0,icon:0}; });
+}
+initEmptyData();
+
+function cmToIn(cm){ return (cm||0)/2.54; } // Open-Meteo snowfall_sum is in CM
+
+// ---------- STORM POTENTIAL LOGIC ----------
+function dayStats(d){
+  var avg=(d.ecmwf+d.gfs+d.icon)/3;
+  var mx=Math.max(d.ecmwf,d.gfs,d.icon);
+  var mn=Math.min(d.ecmwf,d.gfs,d.icon);
+  var spread=mx-mn;
+  var isStorm = avg>=1.0 || mx>=2.0;
+  var isVariation = spread>=3.0;
+  var isSnow = avg>=0.2 || mx>=0.5;
+  return {avg:avg, max:mx, min:mn, spread:spread, isStorm:isStorm, isVariation:isVariation, isSnow:isSnow};
+}
+function updateStormHighlight(){
+  var dates=getStormDates();
+  var best=null, bestAvg=0;
+  var stormDays=[];
+  dates.forEach(function(d){
+    var key=isoDate(d); var sd=stormData[key]||{ecmwf:0,gfs:0,icon:0};
+    var st=dayStats(sd);
+    if(st.isStorm) stormDays.push({date:d, stats:st, data:sd});
+    if(st.avg>bestAvg){ bestAvg=st.avg; best={date:d, stats:st, data:sd}; }
+  });
+  var box=document.getElementById('stormHighlightBox');
+  var txt=document.getElementById('stormHighlightText');
+  var det=document.getElementById('stormHighlightDetail');
+  if(!txt) return;
+  if(stormDays.length===0){
+    if(box) box.classList.add('none');
+    txt.textContent='No winter storm potential in the next 14 days for '+currentLoc.name+'. No day averages over 1.0 in. and no single model over 2.0 in. on any day.';
+    if(det) det.textContent='Highest day in next 14 days: '+(best? fmtDay(best.date)+' — Avg '+best.stats.avg.toFixed(1)+' in. (ECMWF '+best.data.ecmwf.toFixed(1)+', GFS '+best.data.gfs.toFixed(1)+', ICON '+best.data.icon.toFixed(1)+')' : '—')+' • Status: '+overviewDataStatus;
+  } else {
+    if(box) box.classList.remove('none');
+    var first=stormDays[0];
+    txt.textContent='Winter Storm Potential: '+fmtDay(first.date)+' — Average '+first.stats.avg.toFixed(1)+' in. '+(stormDays.length>1?' Plus '+(stormDays.length-1)+' more potential day(s) in the next 14 days.':'');
+    if(det) det.textContent=stormDays.map(function(s){ return fmtDay(s.date)+': Avg '+s.stats.avg.toFixed(1)+' in. (ECMWF '+s.data.ecmwf.toFixed(1)+', GFS '+s.data.gfs.toFixed(1)+', ICON '+s.data.icon.toFixed(1)+')'+(s.stats.isVariation?' — Models disagree, spread '+s.stats.spread.toFixed(1)+' in.':''); }).join(' • ');
+  }
+  // Models page storm check
+  var mc=document.getElementById('modelsStormCheck');
+  if(mc) mc.textContent = stormDays.length===0 ? 'No storm potential in next 14 days. Highest day: '+(best? fmtDay(best.date)+' avg '+best.stats.avg.toFixed(1)+' in.':'—') : 'Storm potential on '+stormDays.map(function(s){return fmtDay(s.date)+' (avg '+s.stats.avg.toFixed(1)+' in.)';}).join(', ');
+  // Overview second row
+  var o14=document.getElementById('ov1214Title');
+  var o14t=document.getElementById('ov1214Text');
+  if(o14) o14.textContent = stormDays.length===0 ? 'No storm potential' : 'Storm potential: '+fmtShort(stormDays[0].date);
+  if(o14t) o14t.textContent = stormDays.length===0 ? 'No day in days 8-14 averages over 1.0 in. or has a model over 2.0 in. for '+currentLoc.name+'.' : stormDays.map(function(s){return fmtShort(s.date)+' avg '+s.stats.avg.toFixed(1)+' in.';}).join(' • ');
+}
+
+// ---------- TIMELINE + CALENDAR - 14 DAY STORM POTENTIAL ----------
+function renderTimeline(){
+  var el=document.getElementById('timelineList'); if(!el) return;
+  var dates=getStormDates();
+  var html='';
+  dates.forEach(function(d){
+    var key=isoDate(d); var sd=stormData[key]||{ecmwf:0,gfs:0,icon:0};
+    var st=dayStats(sd);
+    var cls=''; var label='No snow expected'; var desc='No snow expected for '+currentLoc.name+' on this day based on current models.';
+    if(st.isStorm){ cls='potential'; label='STORM POTENTIAL'; desc='Average '+st.avg.toFixed(1)+' in. ECMWF '+sd.ecmwf.toFixed(1)+' in. GFS '+sd.gfs.toFixed(1)+' in. ICON '+sd.icon.toFixed(1)+' in. '+(st.isVariation?'Models disagree — spread '+st.spread.toFixed(1)+' in. Check again as this gets closer.':'Models are fairly close.'); }
+    else if(st.isVariation){ cls='variation'; label='LARGE MODEL VARIATION'; desc='Average '+st.avg.toFixed(1)+' in. but spread '+st.spread.toFixed(1)+' in. ECMWF '+sd.ecmwf.toFixed(1)+', GFS '+sd.gfs.toFixed(1)+', ICON '+sd.icon.toFixed(1)+'. Low confidence.'; }
+    else if(st.isSnow){ cls=''; label='SNOW EXPECTED'; desc='Average '+st.avg.toFixed(1)+' in. ECMWF '+sd.ecmwf.toFixed(1)+', GFS '+sd.gfs.toFixed(1)+', ICON '+sd.icon.toFixed(1)+'.'; }
+    html+='<div class="timeline-item '+cls+'"><b>'+fmtDay(d)+' — '+label+'</b><p>'+desc+'</p></div>';
+  });
+  el.innerHTML=html;
+  var intro=document.getElementById('timelineIntro');
+  if(intro) intro.textContent='Timeline for '+fmtShort(getStormRange().start)+' to '+fmtShort(getStormRange().end)+'. Purple = storm potential, Gold = large model disagreement, Blue = snow expected. If a storm is outside the 7-day graph, it will still appear here.';
+}
+function renderCalendar(){
+  var grid=document.getElementById('calGrid'); if(!grid) return;
+  var today=startOfToday();
+  var year=today.getFullYear(), month=today.getMonth();
+  // Build current month view
+  var first=new Date(year,month,1);
+  var startDay=first.getDay();
+  var daysInMonth=new Date(year,month+1,0).getDate();
+  var cutoff=addDays(today,14);
+  var html='';
+  for(var i=0;i<startDay;i++) html+='<div class="cal-day blank"><span class="num">—</span><span class="label"></span></div>';
+  for(var d=1;d<=daysInMonth;d++){
+    var dateObj=new Date(year,month,d); dateObj.setHours(0,0,0,0);
+    var key=isoDate(dateObj);
+    var isIn14 = dateObj>=today && dateObj<=cutoff;
+    var cls=''; var label=''; var amt=''; var dotColor='#334155';
+    if(!isIn14){
+      if(dateObj<today){ cls=''; label='Past'; dotColor='#334155'; }
+      else { cls='insufficient'; label='Not sufficient data'; dotColor='#475569'; }
+    } else {
+      var sd=stormData[key]||{ecmwf:0,gfs:0,icon:0};
+      var st=dayStats(sd);
+      if(st.isStorm){ cls='potential'; label='Storm potential'; amt=st.avg.toFixed(1)+' in. avg'; dotColor='#a78bfa'; }
+      else if(st.isVariation){ cls='variation'; label='Large variation'; amt=st.avg.toFixed(1)+' in. avg'; dotColor='#fbbf24'; }
+      else if(st.isSnow){ cls='snow'; label='Snow expected'; amt=st.avg.toFixed(1)+' in. avg'; dotColor='#00a8e8'; }
+      else { cls=''; label='No snow'; dotColor='#334155'; }
+    }
+    html+='<div class="cal-day '+cls+'"><span class="num">'+d+'</span>'+(amt?'<span class="amt">'+amt+'</span>':'')+'<span class="label">'+label+'</span><span class="dot" style="background:'+dotColor+'"></span></div>';
+  }
+  grid.innerHTML=html;
+  var note=document.getElementById('calRangeNote'); if(note) note.textContent='Calendar shows '+fmtShort(today)+' to '+fmtShort(cutoff)+' for storm potential. Days beyond '+fmtShort(cutoff)+' are marked Not sufficient data and will update as the window moves forward.';
+  var det=document.getElementById('calDetails'); if(det){
+    var parts=[];
+    getStormDates().forEach(function(dd){
+      var k=isoDate(dd); var sd=stormData[k]||{ecmwf:0,gfs:0,icon:0}; var st=dayStats(sd);
+      parts.push(fmtShort(dd)+': Avg '+st.avg.toFixed(1)+' in. (ECMWF '+sd.ecmwf.toFixed(1)+', GFS '+sd.gfs.toFixed(1)+', ICON '+sd.icon.toFixed(1)+')'+(st.isStorm?' — STORM POTENTIAL':''));
+    });
+    det.textContent=parts.join(' • ');
+  }
+  var cn=document.getElementById('calLiveNote'); if(cn) cn.textContent='Status: '+overviewDataStatus+'. Rescan to update.';
+}
+function renderTenday(){
+  var list=document.getElementById('tendayList'); if(!list) return;
+  var dates=getStormDates().slice(0,10);
+  var html='';
+  dates.forEach(function(d){
+    var key=isoDate(d); var sd=stormData[key]||{ecmwf:0,gfs:0,icon:0}; var st=dayStats(sd);
+    var label=st.isStorm?'STORM POTENTIAL': st.isVariation?'Large variation': st.isSnow?'Snow expected':'No snow';
+    html+='<div class="day"><b>'+fmtDay(d)+'</b><span>'+label+'</span><span>—</span><span>—</span><span class="snow">'+st.avg.toFixed(1)+' in. avg</span></div>';
+  });
+  list.innerHTML=html;
+  var note=document.getElementById('tendayNote'); if(note) note.textContent='Next 10 days: '+fmtShort(dates[0])+' to '+fmtShort(dates[dates.length-1])+' for '+currentLoc.name+'.';
+}
+
+// ---------- LOCATION ----------
+function loadSavedLoc(){ try{ var s=localStorage.getItem('snowLoc'); if(s){ var p=JSON.parse(s); if(p && p.lat && p.lon){ currentLoc=p; } } }catch(e){} }
+function saveLoc(){ try{ localStorage.setItem('snowLoc', JSON.stringify(currentLoc)); }catch(e){} }
+function updateLocUI(){
+  var els=document.querySelectorAll('.loc-name'); for(var i=0;i<els.length;i++) els[i].textContent=currentLoc.name;
+  var hl=document.getElementById('headerLoc'); if(hl) hl.textContent=(currentLoc.name+', '+(currentLoc.state||'')).toUpperCase();
+  var hc=document.getElementById('headerCoords'); if(hc) hc.textContent=currentLoc.lat.toFixed(2)+'\u00B0N '+Math.abs(currentLoc.lon).toFixed(2)+'\u00B0W';
+  var ht=document.getElementById('headerTitle'); if(ht) ht.textContent=currentLoc.name;
+  var cl=document.getElementById('currentLocLabel'); if(cl) cl.textContent=currentLoc.name+', '+(currentLoc.state||'');
+  var cc=document.getElementById('currentLocCoords'); if(cc) cc.textContent=currentLoc.lat.toFixed(2)+'\u00B0N, '+Math.abs(currentLoc.lon).toFixed(2)+'\u00B0W';
+  var rn=document.getElementById('radarLocNote'); if(rn) rn.textContent='Currently centered on '+currentLoc.name+', '+(currentLoc.state||'')+'.';
+  var rv=document.getElementById('rainViewerLink'); if(rv) rv.href='https://www.rainviewer.com/map.html?loc='+currentLoc.lat+','+currentLoc.lon+',7&oFa=0&oC=0&oU=0&oCS=1&oF=0&oAP=0&rm=1&c=1&o=83&lm=0&th=0&sm=1&sn=1';
+  var wl=document.getElementById('windyLink'); if(wl) wl.href='https://www.windy.com/-Rain-thunder-rain?rain,'+currentLoc.lat+','+currentLoc.lon+',7';
+  radarLoaded=false; var frame=document.getElementById('radarFrame'); if(frame){ frame.src='about:blank'; frame.style.display='none'; }
+  var ph=document.getElementById('radarPlaceholder'); if(ph) ph.style.display='block';
+  var lbt=document.getElementById('loadRadarBtnText'); if(lbt) lbt.textContent='Load ECMWF Radar Map for '+currentLoc.name;
+  updateFutureOverview('saved');
+}
+function resetLocation(){ currentLoc={name:'Waukesha', state:'Wisconsin', lat:42.97, lon:-88.23, key:'waukesha'}; saveLoc(); updateLocUI(); setStatusLine('locStatus','Location set to Waukesha. Rescanning.', 'done'); runScanner(document.getElementById('rescanBtn')); }
+function useMyLocation(btn){
+  setBtnLoading(btn, 'useMyLocText', 'Locating...', true); setStatusLine('locStatus','Requesting location. Please allow location access if asked.', 'loading');
+  if(!navigator.geolocation){ setBtnLoading(btn, 'useMyLocText', '', false); document.getElementById('useMyLocText').textContent='Use My Location'; setStatusLine('locStatus','Location is not supported in this browser. Use search instead.', 'error'); return; }
+  navigator.geolocation.getCurrentPosition(function(pos){
+    currentLoc={name:'My Location', state:'', lat:pos.coords.latitude, lon:pos.coords.longitude, key:'myloc'}; saveLoc(); updateLocUI();
+    setBtnLoading(btn, 'useMyLocText', '', false); document.getElementById('useMyLocText').textContent='Use My Location';
+    setStatusLine('locStatus','Location set to your current location ('+pos.coords.latitude.toFixed(2)+', '+pos.coords.longitude.toFixed(2)+'). Rescanning.', 'done'); runScanner(document.getElementById('rescanBtn'));
+  }, function(err){ setBtnLoading(btn, 'useMyLocText', '', false); document.getElementById('useMyLocText').textContent='Use My Location'; setStatusLine('locStatus','Location access was denied or unavailable. Use search instead.', 'error'); }, {timeout:8000});
+}
+function searchLocation(btn){
+  var input=document.getElementById('locSearch'); var q=(input?input.value:'').trim(); if(!q){ setStatusLine('locStatus','Type a city or ZIP first.', 'error'); return; }
+  var b=btn||document.getElementById('searchLocBtn'); setBtnLoading(b, 'searchLocText', 'Searching...', true); setStatusLine('locStatus','Searching for '+q+'. Please wait.', 'loading');
+  var url='https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(q)+'&count=5&language=en&format=json';
+  fetch(url).then(function(r){return r.json();}).then(function(j){
+    setBtnLoading(b, 'searchLocText', '', false); document.getElementById('searchLocText').textContent='Search';
+    var box=document.getElementById('locSearchResults'); if(!box) return;
+    if(!j.results || j.results.length===0){ box.innerHTML='<p style="font-size:13px">No results for '+q+'. Try a city name or ZIP.</p>'; setStatusLine('locStatus','No results found.', 'error'); return; }
+    var html='<p style="font-size:13px;margin-bottom:6px">Select a result:</p>';
+    for(var i=0;i<j.results.length;i++){ var r=j.results[i]; html+='<button type="button" class="mini-btn" style="margin:3px" onclick="pickSearchResult('+r.latitude+','+r.longitude+',\''+(r.name.replace(/'/g,""))+'\',\''+((r.admin1||'').replace(/'/g,""))+'\')">'+r.name+(r.admin1?', '+r.admin1:'')+(r.country?', '+r.country:'')+'</button>'; }
+    box.innerHTML=html; setStatusLine('locStatus','Found '+j.results.length+' results for '+q+'. Select one.', 'done');
+  }).catch(function(){ setBtnLoading(b, 'searchLocText', '', false); document.getElementById('searchLocText').textContent='Search'; setStatusLine('locStatus','Search failed. Check connection and try again.', 'error'); });
+}
+function pickSearchResult(lat, lon, name, admin1){
+  currentLoc={name:name, state:admin1||'', lat:lat, lon:lon, key:'search'}; saveLoc(); updateLocUI();
+  var box=document.getElementById('locSearchResults'); if(box) box.innerHTML='';
+  var inp=document.getElementById('locSearch'); if(inp) inp.value=name;
+  setStatusLine('locStatus','Location set to '+name+(admin1?', '+admin1:'')+'. Rescanning models for this location.', 'done'); runScanner(document.getElementById('rescanBtn'));
+}
+function setBtnLoading(btn, textElId, loadingText, isLoading){
+  if(!btn) return; var txt = textElId ? document.getElementById(textElId) : null;
+  if(isLoading){ btn.disabled = true; btn.classList.add('btn-loading'); if(txt){ txt.dataset.orig = txt.textContent; txt.textContent = loadingText; } if(!btn.querySelector('.spinner')){ var s=document.createElement('span'); s.className='spinner'; btn.insertBefore(s, btn.firstChild); } }
+  else { btn.disabled = false; btn.classList.remove('btn-loading'); var sp = btn.querySelector('.spinner'); if(sp) sp.remove(); if(txt && txt.dataset.orig){ txt.textContent = txt.dataset.orig; } }
+}
+function setStatusLine(id, text, type){ var el=document.getElementById(id); if(!el) return; el.textContent=text; el.className='status-line '+(type||''); }
+function showTab(id, btn){
+  var bar=document.getElementById('tabLoadingBar'); if(bar) bar.classList.add('show');
+  var status=document.getElementById('tabStatus'); if(status){ status.textContent='Loading '+id.replace('page-','')+'...'; status.className='status-line loading'; }
+  var label = btn ? btn.querySelector('.tab-label') : null; var origLabel = label ? label.textContent : '';
+  if(btn){ btn.classList.add('loading'); if(label) label.textContent='Loading...'; }
+  setTimeout(function(){
+    var pages=document.querySelectorAll('.page'); for(var i=0;i<pages.length;i++){ pages[i].classList.remove('show'); }
+    var el=document.getElementById(id); if(el) el.classList.add('show');
+    var navBtns=document.querySelectorAll('nav button'); for(var j=0;j<navBtns.length;j++){ navBtns[j].classList.remove('active'); var l=navBtns[j].querySelector('.tab-label'); if(l && navBtns[j].dataset.origLabel) l.textContent=navBtns[j].dataset.origLabel; navBtns[j].classList.remove('loading'); }
+    if(btn){ btn.classList.add('active'); if(label) label.textContent=origLabel; } else { var auto=document.querySelector('[data-tab="'+id+'"]'); if(auto) auto.classList.add('active'); }
+    if(bar) bar.classList.remove('show'); if(status){ var name=id.replace('page-',''); status.textContent=name.charAt(0).toUpperCase()+name.slice(1)+' tab loaded.'; status.className='status-line done'; }
+    window.scrollTo(0,0); if(id==='page-average'){ calcLive(); renderGraph(); } if(id==='page-calendar'){ renderCalendar(); } if(id==='page-timeline'){ renderTimeline(); }
+  }, 180);
+  var all=document.querySelectorAll('nav button'); for(var k=0;k<all.length;k++){ if(!all[k].dataset.origLabel){ var ll=all[k].querySelector('.tab-label'); if(ll) all[k].dataset.origLabel=ll.textContent; } }
+}
+function updateFutureOverview(mode){
+  if(mode) overviewDataStatus=mode;
+  var e=state.euro, g=state.gfs, ic=state.icon; var avg=(e+g+ic)/3; var noG=(e+ic)/2; var spread=Math.max(e,g,ic)-Math.min(e,g,ic);
+  var upd=document.getElementById('overviewUpdated'); if(upd) upd.textContent = overviewDataStatus==='live' ? 'Last updated: Live scan — '+new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : 'Last updated: Saved values';
+  var t48=document.getElementById('ov48Title'); var x48=document.getElementById('ov48Text');
+  if(hourlyData && hourlyData.length>0){
+    var maxT=Math.max.apply(null, hourlyData.map(function(x){return x.temp;})); var minT=Math.min.apply(null, hourlyData.map(function(x){return x.temp;})); var snowH=hourlyData.filter(function(x){return x.snow>0;}).length;
+    if(t48) t48.textContent=Math.round(minT)+'\u00B0 to '+Math.round(maxT)+'\u00B0 \u2022 '+snowH+' snow hours';
+    if(x48) x48.textContent = snowH===0 ? 'No snow expected in the next 48 hours for '+currentLoc.name+'. See Timeline / Calendar for storm potential in the next 14 days.' : 'Snow expected in '+snowH+' of 48 hours for '+currentLoc.name+'.';
+  }
+  var pt=document.getElementById('ovPeriodTitle'); if(pt) pt.textContent='Average '+avg.toFixed(1)+' in. \u2022 Range '+spread.toFixed(1)+' in.';
+  var px=document.getElementById('ovPeriodText'); if(px) px.textContent='Next 7 days ('+fmtShort(getGraphRange().start)+' to '+fmtShort(getGraphRange().end)+'): ECMWF '+e.toFixed(1)+' in. GFS '+g.toFixed(1)+' in. ICON '+ic.toFixed(1)+' in. Without GFS: '+noG.toFixed(1)+' in.';
+  var verdict=document.getElementById('overviewVerdict'); if(verdict) verdict.textContent = spread<2 ? 'Assessment for '+currentLoc.name+': Models agree for next 7 days. Check Timeline / Calendar for storm potential in days 8-14.' : 'Assessment for '+currentLoc.name+': Models differ for next 7 days. Check Timeline / Calendar for storm potential in days 8-14.';
+  updateStormHighlight();
+}
+
+// ---------- GRAPH - NEXT 7 DAYS ----------
+function toggleLine(key, btn){
+  hiddenLines[key]=!hiddenLines[key];
+  var all=document.querySelectorAll('[data-line="'+key+'"]');
+  for(var i=0;i<all.length;i++){ all[i].classList.toggle('off', hiddenLines[key]); var names={ecmwf:'ECMWF', gfs:'GFS', icon:'ICON', avg:'Average'}; all[i].textContent=(hiddenLines[key]?'Show ':'Hide ')+names[key]; }
+  renderGraph();
+}
+function buildLineSVG(){
+  var dates=getGraphDates();
+  var labels={}; dates.forEach(function(d){ labels[isoDate(d)]=fmtShort(d); });
+  var maxVal=0; dates.forEach(function(d){ var dd=graphData[isoDate(d)]; if(!dd) return; var avg=(dd.ecmwf+dd.gfs+dd.icon)/3; maxVal=Math.max(maxVal, dd.ecmwf, dd.gfs, dd.icon, avg); });
+  if(maxVal<1) maxVal=1; if(maxVal<2) maxVal=2;
+  var W=640, H=280, PL=46, PR=20, PT=18, PB=36; var chartW=W-PL-PR, chartH=H-PT-PB;
+  function xPos(idx){ return PL + (idx/(dates.length-1))*chartW; }
+  function yPos(v){ return PT + chartH - (v/maxVal)*chartH; }
+  var svg='<svg class="line-chart-svg" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg"><title>Line graph of snow potential by model - next 7 days</title>';
+  var steps=4;
+  for(var s=0;s<=steps;s++){ var v=(maxVal/steps)*s; var y=yPos(v); svg+='<line x1="'+PL+'" y1="'+y+'" x2="'+(W-PR)+'" y2="'+y+'" stroke="#334155" stroke-width="1" opacity="0.6"/>'; svg+='<text x="'+(PL-6)+'" y="'+(y+4)+'" font-size="11" fill="#94a3b8" text-anchor="end">'+v.toFixed(1)+' in.</text>'; }
+  for(var xi=0;xi<dates.length;xi++){ var xp=xPos(xi); svg+='<line x1="'+xp+'" y1="'+(PT+chartH)+'" x2="'+xp+'" y2="'+(PT+chartH+5)+'" stroke="#334155"/>'; svg+='<text x="'+xp+'" y="'+(H-10)+'" font-size="11" fill="#cbd5e1" text-anchor="middle">'+labels[isoDate(dates[xi])]+'</text>'; }
+  function lineFor(getVal, color, dashed, key){
+    if(hiddenLines[key]) return '';
+    var pts=''; var circles='';
+    for(var idx=0;idx<dates.length;idx++){ var val=getVal(graphData[isoDate(dates[idx])]||{ecmwf:0,gfs:0,icon:0}); var x=xPos(idx), y=yPos(val); pts+=(idx===0?'M':' L')+x.toFixed(1)+' '+y.toFixed(1)+' '; circles+='<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+color+'" stroke="#0a0f1a" stroke-width="1.5"><title>'+labels[isoDate(dates[idx])]+': '+val.toFixed(1)+' in.</title></circle>'; circles+='<text x="'+x+'" y="'+(y-10)+'" font-size="11" font-weight="700" fill="'+color+'" text-anchor="middle">'+(val>=0.3?val.toFixed(1):'')+'</text>'; }
+    var dash = dashed ? ' stroke-dasharray="7 5"' : '';
+    return '<path d="'+pts+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"'+dash+'/>' + circles;
+  }
+  svg+=lineFor(function(d){return d.ecmwf;}, '#38bdf8', false, 'ecmwf');
+  svg+=lineFor(function(d){return d.gfs;}, '#ef4444', false, 'gfs');
+  svg+=lineFor(function(d){return d.icon;}, '#facc15', false, 'icon');
+  svg+=lineFor(function(d){return (d.ecmwf+d.gfs+d.icon)/3;}, '#22c55e', true, 'avg');
+  svg+='</svg>'; return {svg:svg, maxVal:maxVal, dates:dates, labels:labels};
+}
+function renderGraph(){
+  var built=buildLineSVG();
+  var c1=document.getElementById('lineGraphContainer'); if(c1) c1.innerHTML=built.svg;
+  var c2=document.getElementById('lineGraphContainerAvg'); if(c2) c2.innerHTML=built.svg;
+  var maxLabels=document.querySelectorAll('.graphMaxLabel'); for(var i=0;i<maxLabels.length;i++) maxLabels[i].textContent='Scale: 0 to '+built.maxVal.toFixed(1)+' in. (Y-axis)';
+  var totE=0, totG=0, totI=0; built.dates.forEach(function(d){ var dd=graphData[isoDate(d)]||{ecmwf:0,gfs:0,icon:0}; totE+=dd.ecmwf; totG+=dd.gfs; totI+=dd.icon; });
+  var avgTot=(totE+totG+totI)/3;
+  var sum=document.getElementById('graphSummary'); if(sum) sum.textContent='Totals next 7 days for '+currentLoc.name+' ('+fmtShort(built.dates[0])+' to '+fmtShort(built.dates[built.dates.length-1])+'): ECMWF '+totE.toFixed(1)+' in. GFS '+totG.toFixed(1)+' in. ICON '+totI.toFixed(1)+' in. Average '+avgTot.toFixed(1)+' in.';
+  var sumA=document.getElementById('graphSummaryAvg'); if(sumA) sumA.textContent='Same totals as Now page for '+currentLoc.name+': ECMWF '+totE.toFixed(1)+' in. GFS '+totG.toFixed(1)+' in. ICON '+totI.toFixed(1)+' in. Average '+avgTot.toFixed(1)+' in.';
+  var parts=[]; built.dates.forEach(function(d){ var dd2=graphData[isoDate(d)]||{ecmwf:0,gfs:0,icon:0}; var av=(dd2.ecmwf+dd2.gfs+dd2.icon)/3; parts.push(built.labels[isoDate(d)]+': ECMWF '+dd2.ecmwf.toFixed(1)+', GFS '+dd2.gfs.toFixed(1)+', ICON '+dd2.icon.toFixed(1)+', Avg '+av.toFixed(1)); });
+  var table=document.getElementById('graphTable'); if(table) table.textContent=parts.join(' • ');
+  var tableA=document.getElementById('graphTableAvg'); if(tableA) tableA.textContent=parts.join(' • ');
+  var gu=document.getElementById('graphUpdated'); if(gu) gu.textContent='Graph last updated: '+(overviewDataStatus==='live'?'Live scan — '+new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Saved values');
+}
+
+// ---------- HOURLY ----------
+function cText(code){
+  if(code===0) return 'Clear'; if(code===1||code===2) return 'Partly cloudy'; if(code===3) return 'Cloudy';
+  if(code===45||code===48) return 'Fog'; if(code===51||code===53||code===55) return 'Drizzle'; if(code===61||code===63||code===65) return 'Rain'; if(code===66||code===67) return 'Freezing rain';
+  if(code===71||code===73||code===75||code===77) return 'Snow'; if(code===80||code===81||code===82) return 'Rain showers'; if(code===85||code===86) return 'Snow showers'; if(code===95) return 'Thunderstorm'; return 'Cloudy';
+}
+function emojiFor(code, isDay){
+  if(code===0) return isDay?'Sunny':'Clear night'; if(code===1||code===2) return 'Partly cloudy'; if(code===3) return 'Cloudy';
+  if(code===61||code===63||code===65||code===80||code===81||code===82) return 'Rain'; if(code===71||code===73||code===75||code===85||code===86) return 'Snow'; if(code===95) return 'Thunderstorm'; return 'Cloudy';
+}
+function filterHourly(mode, btn){
+  hourlyFilter=mode; var btns=document.querySelectorAll('.hourly-tabs button'); for(var i=0;i<btns.length;i++) btns[i].classList.remove('active'); if(btn) btn.classList.add('active'); renderHourly();
+}
+function hourHTML(h, isFirst){
+  var hr=h.time.getHours(); var label=isFirst?'Now':(hr===0?'12 AM':hr<12?hr+' AM':hr===12?'12 PM':(hr-12)+' PM');
+  return '<div class="hour '+(h.isTomorrow?'tomorrow':'today')+'"><div style="font-size:11px;color:#94a3b8">'+(h.isTomorrow?'Tomorrow':'Today')+'<br>'+h.time.toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</div><div style="font-size:12px;font-weight:800;margin:4px 0">'+label+'</div><div style="font-size:13px">'+emojiFor(h.code,h.isDay)+'</div><div class="t">'+Math.round(h.temp)+'&deg;</div><div style="font-size:11px;color:#cbd5e1">'+cText(h.code)+'</div><div style="font-size:11px;color:#7dd3fc">'+h.prob+'% precip</div><div style="font-size:11px;color:#7dd3fc;font-weight:800">'+(h.snow>0?(h.snow/2.54).toFixed(1)+' in. snow':'No snow')+'</div></div>';
+}
+function renderHourly(){
+  if(!hourlyData || hourlyData.length===0){
+    var saved=[]; var base=new Date(); base.setMinutes(0,0,0); var temps=[39,42,47,50,52,50,47,44,42,40,38,37,36,35,34,33,32,31,30,29,28,27,26,26,26,28,32,36,39,41,41,40,38,36,34,32,30,28,27,26,26,26,25,25,24,24,23,23];
+    for(var i=0;i<48;i++){ var t=new Date(base); t.setHours(base.getHours()+i); var isTom=t.getDate()!==base.getDate(); saved.push({time:t, temp:temps[i]||35, code:(i>=6 && i<=10)?61: i===0?1:3, isDay:(t.getHours()>=7 && t.getHours()<=17), prob:(i>=6 && i<=10)?40:10, snow:0, isTomorrow:isTom}); }
+    hourlyData=saved;
+  }
+  // Now page strip
+  var wrap=document.getElementById('hourly48');
+  if(wrap){
+    var filtered=hourlyData.filter(function(h){ if(hourlyFilter==='today') return !h.isTomorrow; if(hourlyFilter==='tomorrow') return h.isTomorrow; if(hourlyFilter==='snow') return h.snow>0; return true; });
+    if(filtered.length===0) wrap.innerHTML='<p style="padding:12px">No snow hours in the next 48 hours. Check Timeline / Calendar for storm potential in the next 14 days.</p>';
+    else wrap.innerHTML=filtered.map(function(h,i){ return hourHTML(h, i===0 && hourlyFilter==='all'); }).join('');
+  }
+  // Hourly page - broken into days
+  var d1=document.getElementById('hourlyDay1'); var d2=document.getElementById('hourlyDay2');
+  var todayHours=hourlyData.filter(function(h){return !h.isTomorrow;});
+  var tomHours=hourlyData.filter(function(h){return h.isTomorrow;});
+  if(d1) d1.innerHTML = todayHours.length? todayHours.map(function(h,i){return hourHTML(h,i===0);}).join('') : '<p>No data.</p>';
+  if(d2) d2.innerHTML = tomHours.length? tomHours.map(function(h){return hourHTML(h,false);}).join('') : '<p>No data.</p>';
+  var t1=document.getElementById('hourlyDay1Title'); if(t1 && todayHours.length) t1.textContent='Day 1 — '+fmtDay(todayHours[0].time);
+  var t2=document.getElementById('hourlyDay2Title'); if(t2 && tomHours.length) t2.textContent='Day 2 — '+fmtDay(tomHours[0].time);
+  var s1=document.getElementById('hourlyDay1Sub'); if(s1 && todayHours.length){ var snow1=todayHours.filter(function(x){return x.snow>0;}).length; s1.textContent='High '+Math.round(Math.max.apply(null,todayHours.map(function(x){return x.temp;})))+'°, Low '+Math.round(Math.min.apply(null,todayHours.map(function(x){return x.temp;})))+'°. Snow hours: '+snow1+' of '+todayHours.length+'.'; }
+  var s2=document.getElementById('hourlyDay2Sub'); if(s2 && tomHours.length){ var snow2=tomHours.filter(function(x){return x.snow>0;}).length; s2.textContent='High '+Math.round(Math.max.apply(null,tomHours.map(function(x){return x.temp;})))+'°, Low '+Math.round(Math.min.apply(null,tomHours.map(function(x){return x.temp;})))+'°. Snow hours: '+snow2+' of '+tomHours.length+'.'; }
+  var note=document.getElementById('hourly48Note'); if(note){ var snowHours=hourlyData.filter(function(x){return x.snow>0;}).length; var maxTemp=Math.max.apply(null, hourlyData.map(function(x){return x.temp;})); var minTemp=Math.min.apply(null, hourlyData.map(function(x){return x.temp;})); note.textContent='48-hour range for '+currentLoc.name+': High '+Math.round(maxTemp)+'°, Low '+Math.round(minTemp)+'°. Snow hours: '+snowHours+' of 48. No snow in next 48 hours does NOT mean no storm in next 14 days — see Timeline / Calendar.'; }
+  var summ=document.getElementById('hourlySnowSummary'); if(summ){ var sh=hourlyData.filter(function(x){return x.snow>0;}).length; summ.textContent= sh===0 ? 'No snow in the next 48 hours for '+currentLoc.name+'. This is normal — the storm potential is in the next 14 days, not the next 48 hours. See Timeline / Calendar.' : 'Snow in '+sh+' of 48 hours for '+currentLoc.name+'.'; }
+  updateFutureOverview();
+}
+
+// ---------- RADAR ----------
+function updateSelectedModel(){
+  var totals={ ecmwf:state.euro, gfs:state.gfs, icon:state.icon, hrrr:null, nam:null, ukmo:null };
+  var label=document.getElementById('selectedModelLabel'); var totalEl=document.getElementById('selectedModelTotal');
+  var names={ecmwf:'ECMWF', gfs:'GFS', icon:'ICON', hrrr:'HRRR', nam:'NAM', ukmo:'UKMO'};
+  if(label) label.textContent = names[selectedModelKey] || selectedModelKey.toUpperCase();
+  if(totalEl){ var v=totals[selectedModelKey]; totalEl.textContent = (v===null || v===undefined) ? 'Not sufficient data - 48 to 84 hour range only' : v.toFixed(1)+' in.'; }
+  var links=document.querySelectorAll('#radarModelBar a'); for(var i=0;i<links.length;i++){ links[i].classList.remove('selected'); if(links[i].getAttribute('data-total-key')===selectedModelKey && links[i].getAttribute('data-product')===selectedProduct) links[i].classList.add('selected'); }
+}
+function windyUrl(product, overlay){ return 'https://embed.windy.com/embed2.html?lat='+currentLoc.lat+'&lon='+currentLoc.lon+'&detailLat='+currentLoc.lat+'&detailLon='+currentLoc.lon+'&zoom=7&level=surface&overlay='+overlay+'&product='+product+'&menu=&message=true&marker=&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=default&metricTemp=default&radarRange=-1'; }
+function loadRadar(btn){
+  var frame=document.getElementById('radarFrame'); var ph=document.getElementById('radarPlaceholder');
+  setBtnLoading(btn, 'loadRadarBtnText', 'Loading Map...', true); setStatusLine('radarStatus','Loading ECMWF map for '+currentLoc.name+'. Please wait.', 'loading');
+  selectedModelKey='ecmwf'; selectedProduct='ecmwf'; selectedOverlay='rain'; updateSelectedModel();
+  setTimeout(function(){ if(!frame) return; frame.src=windyUrl('ecmwf','rain'); radarLoaded=true; frame.style.display='block'; if(ph) ph.style.display='none'; setBtnLoading(btn, 'loadRadarBtnText', '', false); var txt=document.getElementById('loadRadarBtnText'); if(txt) txt.textContent='Map Loaded - Select Another Model to Change'; setStatusLine('radarStatus','ECMWF map requested for '+currentLoc.name+'. If it remains blank after 10 seconds, use RainViewer below.', 'done'); setTimeout(function(){ if(txt) txt.textContent='Reload ECMWF Map for '+currentLoc.name; }, 3000); }, 400);
+}
+document.addEventListener('click', function(e){
+  var a=e.target.closest ? e.target.closest('a[target="radarFrame"]') : null;
+  if(a){ e.preventDefault(); var frame=document.getElementById('radarFrame'); var ph=document.getElementById('radarPlaceholder'); var model=a.getAttribute('data-model')||'Selected model'; var key=a.getAttribute('data-total-key')||'ecmwf'; var prod=a.getAttribute('data-product')||'ecmwf'; var over=a.getAttribute('data-overlay')||'rain'; selectedModelKey=key; selectedProduct=prod; selectedOverlay=over; updateSelectedModel(); if(frame){ frame.src=windyUrl(prod, over); frame.style.display='block'; radarLoaded=true; } if(ph) ph.style.display='none'; setStatusLine('radarStatus','Loading '+model+' map for '+currentLoc.name+'. Please wait.', 'loading'); setTimeout(function(){ setStatusLine('radarStatus', model+' map requested for '+currentLoc.name+'. Total accumulation for '+model+' is shown above.', 'done'); }, 1200); }
+});
+
+// ---------- SCAN ----------
+function fetchTimeout(url, ms){ return Promise.race([fetch(url).then(function(r){return r.json();}), new Promise(function(_,rej){ setTimeout(function(){rej(new Error('timeout'));}, ms); })]); }
+function setStatus(key, mode){
+  var icon=document.getElementById('icon-'+key); var status=document.getElementById('status-'+key); if(!icon||!status) return;
+  if(mode==='loading'){ icon.className='scan-icon loading'; icon.textContent='..'; status.textContent='Scanning'; status.style.color='#fbbf24'; }
+  if(mode==='done'){ icon.className='scan-icon done'; icon.textContent='OK'; status.textContent='Complete'; status.style.color='#22c55e'; }
+  if(mode==='fail'){ icon.className='scan-icon fail'; icon.textContent='--'; status.textContent='Unavailable. Saved value retained.'; status.style.color='#ef4444'; }
+}
+function setProgress(done, total, label){ var f=document.getElementById('progressFill'); if(f) f.style.width=(done/total*100)+'%'; var t=document.getElementById('scanProgressText'); if(t) t.textContent=label+' ('+done+'/'+total+')'; }
+function safeEl(id){ return document.getElementById(id); }
+function updateAllAccumulation(){
+  var e=state.euro, g=state.gfs, ic=state.icon; var avg=(e+g+ic)/3; var noG=(e+ic)/2;
+  var map=[['accumECMWF', e], ['accumGFS', g], ['accumICON', ic], ['accumAvg', avg],['accumECMWF2', e], ['accumGFS2', g], ['accumICON2', ic], ['accumAvg2', avg],['radarAccumECMWF', e], ['radarAccumGFS', g], ['radarAccumICON', ic], ['radarAccumAvg', avg]];
+  for(var i=0;i<map.length;i++){ var el=safeEl(map[i][0]); if(el) el.textContent=map[i][1].toFixed(1)+' in.'; }
+  var n1=safeEl('accumNote'); if(n1) n1.textContent='Without GFS: '+noG.toFixed(1)+' in. for '+currentLoc.name+' (next 7 days).';
+  var n2=safeEl('accumNote2'); if(n2) n2.textContent='Without GFS: '+noG.toFixed(1)+' in. (next 7 days).';
+  var n14=safeEl('accum14Note'); if(n14) n14.textContent='14-day storm check totals: ECMWF '+state14.euro.toFixed(1)+' in. GFS '+state14.gfs.toFixed(1)+' in. ICON '+state14.icon.toFixed(1)+' in. — see Timeline / Calendar for which days.';
+  updateSelectedModel(); updateFutureOverview();
+}
+function updateAverage(){
+  var e=state.euro,g=state.gfs,ic=state.icon; var vals=[e,g,ic]; var avg=(e+g+ic)/3; var noG=(e+ic)/2; var spread=Math.max.apply(null,vals)-Math.min.apply(null,vals); var conf=Math.max(5,Math.min(95,100-spread*8));
+  var el; el=safeEl('avgBig'); if(el) el.textContent=avg.toFixed(1)+' in.';
+  el=safeEl('avgDetail'); if(el) el.textContent='('+e.toFixed(1)+' + '+g.toFixed(1)+' + '+ic.toFixed(1)+') / 3 = '+avg.toFixed(1)+' in. for '+currentLoc.name+' — next 7 days';
+  el=safeEl('avgNoGFS'); if(el) el.innerHTML='Without GFS: <b>'+noG.toFixed(1)+' in.</b>';
+  el=safeEl('avgConfidence'); if(el) el.textContent='Confidence: '+Math.round(conf)+' percent. Range '+spread.toFixed(1)+' in. '+(spread<2?'Models are in agreement.':'Models differ.');
+  el=safeEl('avgVerdict'); if(el) el.textContent=spread<2?'Assessment: Models are in agreement. The average is reliable.':g>e*3?'Assessment: GFS is substantially higher than the other models. The value without GFS is more representative.':'Assessment: Models are approaching agreement.';
+  el=safeEl('stormHeadline'); if(el) el.textContent='GFS '+g.toFixed(1)+' in. compared with ECMWF '+e.toFixed(1)+' in. — next 7 days';
+  el=safeEl('stormSub'); if(el) el.textContent='Current scan for '+currentLoc.name+': GFS '+g.toFixed(1)+' in. ECMWF '+e.toFixed(1)+' in. ICON '+ic.toFixed(1)+' in. Average '+avg.toFixed(1)+' in. — next 7 days. 14-day totals in Timeline / Calendar.';
+  el=safeEl('modelsAvgText'); if(el) el.textContent='Average next 7 days: '+avg.toFixed(1)+' in. Without GFS: '+noG.toFixed(1)+' in. Range: '+spread.toFixed(1)+' in.';
+  el=safeEl('modelsVerdict'); if(el) el.textContent=spread<2?'Assessment: Models are in agreement. Confidence is high.':'Assessment: Models differ. Confidence is low.';
+  el=safeEl('barAvg'); if(el) el.style.width=Math.min(100,avg*8+10)+'%';
+  el=safeEl('chipTrust'); if(el) el.textContent='Confidence: '+Math.round(conf)+' percent';
+  el=safeEl('alertBox'); if(el) el.innerHTML='<b>Model comparison for '+currentLoc.name+' — next 7 days:</b> GFS '+g.toFixed(1)+' in., ECMWF '+e.toFixed(1)+' in., ICON '+ic.toFixed(1)+' in. Average '+avg.toFixed(1)+' in. 14-day storm potential is in Timeline / Calendar.';
+  updateAllAccumulation(); calcLive(); updateFutureOverview();
+}
+function calcLive(){
+  var e=state.euro, g=state.gfs, ic=state.icon;
+  var noG=(e+ic)/2;
+  var a=(e+g+ic+noG)/4;
+  var s=Math.max(e,g,ic,noG)-Math.min(e,g,ic,noG);
+  var roE=safeEl('roEuro'); if(roE) roE.textContent=e.toFixed(1)+' in.';
+  var roG=safeEl('roGFS'); if(roG) roG.textContent=g.toFixed(1)+' in.';
+  var roI=safeEl('roICON'); if(roI) roI.textContent=ic.toFixed(1)+' in.';
+  var roN=safeEl('roNBM'); if(roN) roN.textContent=noG.toFixed(1)+' in.';
+  var out=safeEl('out'); if(out) out.textContent=a.toFixed(1)+' in.';
+  var det=safeEl('det'); if(det) det.textContent='('+e.toFixed(1)+' + '+g.toFixed(1)+' + '+ic.toFixed(1)+' + '+noG.toFixed(1)+') / 4 = '+a.toFixed(1)+' in. — next 7 days';
+  var nog=safeEl('nog'); if(nog) nog.textContent=noG.toFixed(1)+' in.';
+  var conf=safeEl('conf'); if(conf) conf.textContent='Confidence: '+Math.round(Math.max(5,100-s*8))+' percent. Range '+s.toFixed(1)+' in.';
+  var interp=safeEl('avgInterpretation'); if(interp) interp.textContent=s<2?'Models are in agreement.':'Models differ.';
+}
+function recalcAverage(btn){
+  setBtnLoading(btn, 'recalcBtnText', 'Calculating...', true); setStatusLine('recalcStatus','Recalculating from live scanned values. Please wait.', 'loading');
+  setTimeout(function(){ calcLive(); updateAllAccumulation(); renderGraph(); updateFutureOverview('saved'); setBtnLoading(btn, 'recalcBtnText', '', false); var txt=document.getElementById('recalcBtnText'); if(txt) txt.textContent='Recalculate Average'; setStatusLine('recalcStatus','Average recalculated from live values for '+currentLoc.name+'.', 'done'); }, 350);
+}
+function resetToLive(btn){
+  setBtnLoading(btn, 'resetLiveText', 'Resetting...', true); setStatusLine('recalcStatus','Resetting to live values from last scan.', 'loading');
+  setTimeout(function(){ calcLive(); updateAllAccumulation(); renderGraph(); updateFutureOverview('saved'); setBtnLoading(btn, 'resetLiveText', '', false); var txt=document.getElementById('resetLiveText'); if(txt) txt.textContent='Reset to Live Values'; setStatusLine('recalcStatus','Reset to live values for '+currentLoc.name+'.', 'done'); }, 300);
+}
+var scanning=false;
+async function runScanner(btn){
+  if(scanning) return; scanning=true;
+  var rescanBtn = btn || document.getElementById('rescanBtn');
+  setBtnLoading(rescanBtn, 'rescanBtnText', 'Scanning...', true); setStatusLine('rescanStatus','Scan started for '+currentLoc.name+'. Checking models one at a time.', 'loading');
+  var ht=safeEl('headerTime'); if(ht) ht.textContent=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  var LAT=currentLoc.lat, LON=currentLoc.lon;
+  var gRange=getGraphRange(); var sRange=getStormRange();
+  var gStart=isoDate(gRange.start), gEnd=isoDate(gRange.end);
+  var sStart=isoDate(sRange.start), sEnd=isoDate(sRange.end);
+  initEmptyData();
+  // ECMWF - fetch 14-day range once, split into 7-day graph + 14-day storm
+  setStatus('ecmwf','loading'); setProgress(0,4,'Step 1 of 4: ECMWF'); setStatusLine('rescanStatus','Step 1 of 4: Checking ECMWF for '+currentLoc.name+'. Please wait.', 'loading');
+  try{
+    var j1=await fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&daily=snowfall_sum&timezone=auto&start_date='+sStart+'&end_date='+sEnd+'&models=ecmwf_ifs',6000);
+    var tot7=0, tot14=0;
+    j1.daily.time.forEach(function(dateStr, idx){
+      var v=cmToIn(j1.daily.snowfall_sum[idx]);
+      if(stormData[dateStr]) stormData[dateStr].ecmwf=v;
+      tot14+=v;
+      if(dateStr>=gStart && dateStr<=gEnd){ if(graphData[dateStr]) graphData[dateStr].ecmwf=v; tot7+=v; }
+    });
+    state.euro=tot7; state14.euro=tot14;
+    var r1=safeEl('result-ecmwf'); if(r1) r1.textContent='ECMWF for '+currentLoc.name+': '+tot7.toFixed(1)+' in. next 7 days, '+tot14.toFixed(1)+' in. next 14 days. Daily (in.): '+j1.daily.time.map(function(d,i){ return d.slice(5)+': '+cmToIn(j1.daily.snowfall_sum[i]).toFixed(1); }).join(' | ');
+    var b1=safeEl('bullet-ecmwf'); if(b1) b1.textContent='ECMWF: '+tot7.toFixed(1)+' in. next 7 days, '+tot14.toFixed(1)+' in. next 14 days.';
+    setStatus('ecmwf','done');
+    var s1=safeEl('accumECMWFStatus'); if(s1) s1.textContent='Live'; var s1b=safeEl('radarAccumECMWFStatus'); if(s1b) s1b.textContent='Live'; var roS1=safeEl('roEuroStatus'); if(roS1) roS1.textContent='Live';
+    renderGraph(); renderTimeline(); renderCalendar(); renderTenday(); updateStormHighlight();
+  }catch(e){ var re=safeEl('result-ecmwf'); if(re) re.textContent='ECMWF: Unavailable. Saved value retained.'; var be=safeEl('bullet-ecmwf'); if(be) be.textContent='ECMWF: Saved value (live data unavailable)'; setStatus('ecmwf','fail'); }
+  setProgress(1,4,'ECMWF complete. GFS next.'); updateAverage();
+  setStatus('gfs','loading'); setStatusLine('rescanStatus','Step 2 of 4: Checking GFS for '+currentLoc.name+'. Please wait.', 'loading');
+  try{
+    var j2=await fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&daily=snowfall_sum&timezone=auto&start_date='+sStart+'&end_date='+sEnd+'&models=gfs_seamless',6000);
+    var tot7b=0, tot14b=0;
+    j2.daily.time.forEach(function(dateStr, idx){
+      var v=cmToIn(j2.daily.snowfall_sum[idx]);
+      if(stormData[dateStr]) stormData[dateStr].gfs=v;
+      tot14b+=v;
+      if(dateStr>=gStart && dateStr<=gEnd){ if(graphData[dateStr]) graphData[dateStr].gfs=v; tot7b+=v; }
+    });
+    state.gfs=tot7b; state14.gfs=tot14b;
+    var r2=safeEl('result-gfs'); if(r2) r2.textContent='GFS for '+currentLoc.name+': '+tot7b.toFixed(1)+' in. next 7 days, '+tot14b.toFixed(1)+' in. next 14 days. Daily (in.): '+j2.daily.time.map(function(d,i){ return d.slice(5)+': '+cmToIn(j2.daily.snowfall_sum[i]).toFixed(1); }).join(' | ');
+    var b2=safeEl('bullet-gfs'); if(b2) b2.textContent='GFS: '+tot7b.toFixed(1)+' in. next 7 days, '+tot14b.toFixed(1)+' in. next 14 days.';
+    setStatus('gfs','done');
+    var s2=safeEl('accumGFSStatus'); if(s2) s2.textContent='Live'; var s2b=safeEl('radarAccumGFSStatus'); if(s2b) s2b.textContent='Live'; var roS2=safeEl('roGFSStatus'); if(roS2) roS2.textContent='Live';
+    renderGraph(); renderTimeline(); renderCalendar(); renderTenday(); updateStormHighlight();
+  }catch(e){ var rg=safeEl('result-gfs'); if(rg) rg.textContent='GFS: Unavailable. Saved value retained.'; var bg=safeEl('bullet-gfs'); if(bg) bg.textContent='GFS: Saved value (live data unavailable)'; setStatus('gfs','fail'); }
+  setProgress(2,4,'GFS complete. ICON next.'); updateAverage();
+  setStatus('icon','loading'); setStatusLine('rescanStatus','Step 3 of 4: Checking ICON for '+currentLoc.name+'. Please wait.', 'loading');
+  try{
+    var j3=await fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&daily=snowfall_sum&timezone=auto&start_date='+sStart+'&end_date='+sEnd+'&models=icon_seamless',6000);
+    var tot7c=0, tot14c=0;
+    j3.daily.time.forEach(function(dateStr, idx){
+      var v=cmToIn(j3.daily.snowfall_sum[idx]);
+      if(stormData[dateStr]) stormData[dateStr].icon=v;
+      tot14c+=v;
+      if(dateStr>=gStart && dateStr<=gEnd){ if(graphData[dateStr]) graphData[dateStr].icon=v; tot7c+=v; }
+    });
+    state.icon=tot7c; state14.icon=tot14c;
+    var r3=safeEl('result-icon'); if(r3) r3.textContent='ICON for '+currentLoc.name+': '+tot7c.toFixed(1)+' in. next 7 days, '+tot14c.toFixed(1)+' in. next 14 days. Daily (in.): '+j3.daily.time.map(function(d,i){ return d.slice(5)+': '+cmToIn(j3.daily.snowfall_sum[i]).toFixed(1); }).join(' | ');
+    var b3=safeEl('bullet-icon'); if(b3) b3.textContent='ICON: '+tot7c.toFixed(1)+' in. next 7 days, '+tot14c.toFixed(1)+' in. next 14 days.';
+    setStatus('icon','done');
+    var s3=safeEl('accumICONStatus'); if(s3) s3.textContent='Live'; var s3b=safeEl('radarAccumICONStatus'); if(s3b) s3b.textContent='Live'; var roS3=safeEl('roICONStatus'); if(roS3) roS3.textContent='Live';
+    renderGraph(); renderTimeline(); renderCalendar(); renderTenday(); updateStormHighlight();
+  }catch(e){ var ri=safeEl('result-icon'); if(ri) ri.textContent='ICON: Unavailable. Saved value retained.'; var bi=safeEl('bullet-icon'); if(bi) bi.textContent='ICON: Saved value (live data unavailable)'; setStatus('icon','fail'); }
+  setProgress(3,4,'ICON complete. Current weather next.'); updateAverage();
+  setStatus('current','loading'); setStatusLine('rescanStatus','Step 4 of 4: Checking current weather and hourly forecast for '+currentLoc.name+'. Please wait.', 'loading');
+  try{
+    var j4=await fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,precipitation_probability,snowfall,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,snowfall_sum&timezone=auto&forecast_days=3&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch',5000);
+    var cur=j4.current;
+    var ct=safeEl('curTemp'); if(ct) ct.textContent=Math.round(cur.temperature_2m)+'\u00B0';
+    var cc=safeEl('curCond'); if(cc) cc.textContent=cText(cur.weather_code);
+    var cf=safeEl('curFeels'); if(cf) cf.textContent=Math.round(cur.apparent_temperature)+'\u00B0';
+    var rc=safeEl('result-current'); if(rc) rc.textContent='Current weather for '+currentLoc.name+': '+Math.round(cur.temperature_2m)+'\u00B0, '+cText(cur.weather_code)+'. Feels like '+Math.round(cur.apparent_temperature)+'\u00B0. Wind '+Math.round(cur.wind_speed_10m)+' mph. Humidity '+cur.relative_humidity_2m+' percent.';
+    var ca=safeEl('chipAlert'); if(ca) ca.textContent='Live data received for '+currentLoc.name;
+    var ut=safeEl('updatedText'); if(ut) ut.textContent='Scan complete for '+currentLoc.name+': '+new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    if(j4.hourly && j4.hourly.time){
+      var baseDate=new Date(j4.hourly.time[0]); var newHourly=[];
+      for(var hi=0; hi<Math.min(48, j4.hourly.time.length); hi++){ var ht=new Date(j4.hourly.time[hi]); var isTomH = ht.getDate()!==baseDate.getDate(); newHourly.push({time:ht, temp:j4.hourly.temperature_2m[hi], code:j4.hourly.weather_code[hi], isDay:j4.hourly.is_day[hi], prob:j4.hourly.precipitation_probability[hi]||0, snow:j4.hourly.snowfall[hi]||0, isTomorrow:isTomH}); }
+      hourlyData=newHourly; renderHourly();
+      var hn=safeEl('hourlyLiveNote'); if(hn) hn.textContent='Live 48-hour forecast updated for '+currentLoc.name+'.';
+    }
+    setStatus('current','done');
+  }catch(e){ var rc2=safeEl('result-current'); if(rc2) rc2.textContent='Current weather: Unavailable. Saved value retained.'; setStatus('current','fail'); renderHourly(); }
+  setProgress(4,4,'Scan complete'); updateAverage(); renderGraph(); renderTimeline(); renderCalendar(); renderTenday(); updateFutureOverview('live'); updateStormHighlight();
+  setBtnLoading(rescanBtn, 'rescanBtnText', '', false); var txt=document.getElementById('rescanBtnText'); if(txt) txt.textContent='Rescan Models';
+  setStatusLine('rescanStatus','Scan complete for '+currentLoc.name+'. All models checked. Timeline / Calendar updated for next 14 days.', 'done');
+  var la=safeEl('liveAlert'); if(la) la.textContent='Scan complete.'; scanning=false;
+}
+window.addEventListener('load', function(){
+  loadSavedLoc(); updateLocUI(); showTab('page-home', document.querySelector('[data-tab="page-home"]'));
+  renderGraph(); renderHourly(); renderTimeline(); renderCalendar(); renderTenday(); updateFutureOverview('saved'); updateStormHighlight();
+  setTimeout(function(){ try{ calcLive(); }catch(e){} }, 300);
+  setTimeout(function(){ runScanner(document.getElementById('rescanBtn')); }, 600);
+});
+</script>
+</body>
+</html>
