@@ -269,6 +269,48 @@
   .combined-snow-summary-label{font-size:12px;font-weight:800;color:var(--muted)}
   .combined-snow-summary .num{font-size:46px;font-weight:900;line-height:1;color:#a8def3}
   .combined-snow-summary p{margin-top:4px}
+  .snow-ratio-summary,.snowfall-range{font-size:13px;color:var(--muted);margin:8px 0}
+  .snowfall-range:not([hidden]){display:grid;gap:9px;padding:14px 16px;border:1px solid #3e91b5;border-radius:12px;background:#123149;color:var(--text)}
+  .snowfall-range-heading{display:grid;justify-items:center;gap:4px;text-align:center}
+  .snowfall-range-label{font-size:12px;color:var(--muted);font-weight:800;text-align:center}
+  .snowfall-range-amount{font-size:clamp(24px,4vw,30px);font-weight:900;line-height:1.1;color:#c4edff;text-align:center;white-space:nowrap}
+  .snowfall-range-changes{display:flex;justify-content:space-between;gap:12px;font-size:13px;font-weight:800}
+  .snowfall-range-track{height:12px;position:relative;border-radius:99px;background:linear-gradient(90deg,#3b86a8,#8dd7f1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+  .snowfall-range-marker{position:absolute;top:50%;left:50%;width:16px;height:16px;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:50%;background:#167aa3;box-shadow:0 1px 5px rgba(0,0,0,.45)}
+  .snowfall-range-values{display:grid;gap:5px}
+  .snowfall-range-values span{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:5px 8px;border-radius:8px;font-size:12px}
+  .snowfall-range-values span:nth-child(2){padding:8px 10px;border:1px solid #5aa8c9;background:#19435d;font-weight:800}
+  .snowfall-range-values strong{font-size:14px;color:var(--text);white-space:nowrap}
+  .snowfall-range-values small,.snowfall-range-basis{font-size:11px;color:var(--muted)}
+  .snowfall-range-basis{margin:0;text-align:center}
+  .snow-storm-windows{display:grid;gap:8px;margin:10px 0}
+  .snow-storm-windows[hidden]{display:none}
+  .snow-storm-card{border:1px solid var(--border);border-radius:12px;background:var(--surface-muted);overflow:hidden}
+  .snow-storm-card>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;padding:11px 14px;font-size:14px;font-weight:800;list-style:none}
+  .snow-storm-card>summary::-webkit-details-marker{display:none}
+  .snow-storm-card>summary:hover{background:rgba(255,255,255,.04)}
+  .snow-storm-card[open]>summary{border-bottom:1px solid var(--border)}
+  .snow-storm-toggle{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px;font-weight:700;white-space:nowrap}
+  .snow-storm-toggle::before{content:"Show details"}
+  .snow-storm-toggle::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .18s ease}
+  .snow-storm-card[open] .snow-storm-toggle::before{content:"Hide details"}
+  .snow-storm-card[open] .snow-storm-toggle::after{transform:rotate(225deg)}
+  .snow-storm-details{padding:10px 12px}
+  .snow-storm-times{display:grid;gap:6px;padding:8px 10px;border:1px solid var(--border);border-radius:9px;background:var(--surface)}
+  .snowfall-range-event{margin:8px 0 0}
+  .snow-storm-time,.snow-storm-total{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;font-size:12px}
+  .snow-storm-time span,.snow-storm-total span{color:var(--muted)}
+  .snow-storm-time strong{text-align:right}
+  .ratio-visualizer{display:grid;gap:8px;margin-top:10px}
+  .ratio-axis,.ratio-row{display:grid;grid-template-columns:70px minmax(0,1fr) 72px;gap:10px;align-items:center;font-size:12px}
+  .ratio-axis{color:var(--muted)}
+  .ratio-axis span:last-child{text-align:right}
+  .ratio-track{height:12px;background:var(--surface-muted);border-radius:99px;overflow:hidden}
+  .ratio-fill{height:100%;border-radius:inherit}
+  .ratio-fill.ecmwf{background:#59b6df}
+  .ratio-fill.gfs{background:#ef7777}
+  .ratio-fill.icon{background:#e5c76a}
+  .ratio-row strong{text-align:right;white-space:nowrap}
   .average-summary{text-align:center}
   .average-summary .average-total{font-size:46px;font-weight:900;line-height:1;color:var(--accent);margin:4px 0}
   .average-summary p{margin-top:5px}
@@ -346,7 +388,6 @@
     <button type="button" data-page="page-models" onclick="selectTab('page-models', this)">Models</button>
     <button type="button" data-page="page-calendar" onclick="selectTab('page-calendar', this)">Calendar</button>
     <button type="button" data-page="page-radar" onclick="selectTab('page-radar', this)">Radar</button>
-    <button type="button" data-page="page-average" onclick="selectTab('page-average', this)">Average</button>
   </div>
   <div class="header-meta" style="font-size:11px;letter-spacing:1px"><span id="headerLoc">WAUKESHA, WISCONSIN</span> &bull; <span id="headerCoords">42.97&deg;N 88.23&deg;W</span> &bull; <span id="headerTime">November 28, 2026</span></div>
   <h1><span id="headerTitle">Waukesha</span> Snow Forecast</h1>
@@ -502,6 +543,8 @@
     <div class="card">
       <h2>Most Likely Snowfall &bull; Next 48 Hours &bull; <span class="loc-name">Waukesha</span></h2>
       <p id="snowLikelihoodSummary" style="font-size:14px">Comparing hourly snowfall forecasts from ECMWF, GFS, and ICON.</p>
+      <p id="snowRatioSummary" class="snow-ratio-summary">10:1 snow-ratio total for the next 48 hours: waiting for model data.</p>
+      <div id="snowStormWindows" class="snow-storm-windows" aria-label="Possible snow events" hidden></div>
       <div class="hourly-tabs" id="snowHourlyGraphTabs" role="group" aria-label="Snowfall graph view">
         <button type="button" class="active" data-snow-view="hourly" aria-pressed="true" onclick="setHourlySnowGraphMode('hourly')">Per-hour</button>
         <button type="button" data-snow-view="cumulative" aria-pressed="false" onclick="setHourlySnowGraphMode('cumulative')">Cumulative total</button>
@@ -540,9 +583,14 @@
           <div class="accum-tile"><span>ECMWF</span><b id="accumECMWF2">—</b></div>
           <div class="accum-tile"><span>GFS</span><b id="accumGFS2">—</b></div>
           <div class="accum-tile"><span>ICON</span><b id="accumICON2">—</b></div>
-          <div class="accum-tile highlight"><span>Average</span><b id="accumAvg2">—</b></div>
+          <div class="accum-tile highlight"><span>Expected amount</span><b id="accumAvg2">—</b></div>
         </div>
         <p id="accumNote2" style="font-size:12px;color:#94a3b8;margin-top:8px">Without GFS: —</p>
+      </div>
+      <div class="card-section">
+        <h3>10:1 Snow-Ratio Estimate &bull; Next 7 Days</h3>
+        <p style="font-size:13px">Liquid precipitation converted at 10:1 during hours when each model forecasts snow.</p>
+        <div id="model10to1Visualizer" class="ratio-visualizer" role="group" aria-label="Seven-day 10:1 snowfall estimate by model">Loading 10:1 model estimates.</div>
       </div>
       <div class="card-section">
         <h3>Results by Model</h3>
@@ -557,6 +605,57 @@
         <p id="modelsAvgText">Loading.</p>
         <div class="bar"><div class="fill" id="barAvg" style="width:10%"></div></div>
         <p id="modelsVerdict">Assessment: Checking.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Average Report &bull; Next 7 Days &bull; <span class="loc-name">Waukesha</span></h2>
+      <h3>Live Values From Scan — Read Only</h3>
+      <p style="font-size:13px">These values come from the model scan. They cannot be edited, so they cannot get stuck.</p>
+      <div class="readonly-grid">
+        <div class="readonly-tile"><span>ECMWF &bull; 7-Day</span><b id="roEuro">—</b><small id="roEuroStatus">Saved</small></div>
+        <div class="readonly-tile"><span>GFS &bull; 7-Day</span><b id="roGFS">—</b><small id="roGFSStatus">Saved</small></div>
+        <div class="readonly-tile"><span>ICON &bull; 7-Day</span><b id="roICON">—</b><small id="roICONStatus">Saved</small></div>
+        <div class="readonly-tile" style="border-color:#00a8e8;background:#082f49"><span>Blended Estimate</span><b id="roNBM">—</b><small>Without GFS average</small></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="mini-btn" id="recalcBtn" onclick="recalcAverage(this)"><span id="recalcBtnText">Recalculate Average</span></button>
+        <button type="button" class="mini-btn" id="resetLiveBtn" onclick="resetToLive(this)"><span id="resetLiveText">Reset to Live Values</span></button>
+      </div>
+      <div id="recalcStatus" class="status-line">Live values shown. Scanner will update these values.</div>
+      <div class="card-section average-summary">
+        <div style="font-size:12px;font-weight:800">AVERAGE &bull; TOTAL SNOW ACCUMULATION &bull; NEXT 7 DAYS</div>
+        <div class="average-total" id="out">—</div>
+        <p id="det">Loading.</p>
+        <p>Without GFS: <b id="nog">—</b></p>
+        <p id="conf">Confidence: —</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Snow Potential by Model &bull; Next 7 Days &bull; Line Graph &bull; <span class="loc-name">Waukesha</span></h2>
+      <div class="legend">
+        <span><span class="line-swatch" style="background:#38bdf8"></span> ECMWF</span>
+        <span><span class="line-swatch" style="background:#ef4444"></span> GFS</span>
+        <span><span class="line-swatch" style="background:#facc15"></span> ICON</span>
+        <span><span class="line-swatch" style="background:#c084fc"></span> Likely (median)</span>
+        <span><span class="line-swatch dashed"></span> Average</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="line-toggle" data-line="ecmwf" onclick="toggleLine('ecmwf', this)">Hide ECMWF</button>
+        <button type="button" class="line-toggle" data-line="gfs" onclick="toggleLine('gfs', this)">Hide GFS</button>
+        <button type="button" class="line-toggle" data-line="icon" onclick="toggleLine('icon', this)">Hide ICON</button>
+        <button type="button" class="line-toggle" data-line="likely" onclick="toggleLine('likely', this)">Hide Likely</button>
+        <button type="button" class="line-toggle" data-line="avg" onclick="toggleLine('avg', this)">Hide Average</button>
+      </div>
+      <div class="graph-wrap">
+        <div id="lineGraphContainerAvg">Loading line graph.</div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-top:6px"><span>0 in.</span><span class="graphMaxLabel">Scale: 0 to 12 in.</span><span>Higher line = More snow</span></div>
+      </div>
+      <p id="graphSummaryAvg" style="font-size:13px;margin-top:8px">Same totals as Now page.</p>
+      <details><summary>Daily Values</summary><p id="graphTableAvg">Loading.</p></details>
+      <div class="card-section">
+        <h3>Interpretation</h3>
+        <ul><li>Under 1 in.: Flurries only</li><li>1 to 3 in.: Light snow</li><li>3 to 6 in.: Plowable snow</li><li>Over 6 in.: Major event, models in agreement</li></ul>
+        <p id="avgInterpretation">Current assessment: Checking.</p>
       </div>
     </div>
     <div class="card"><h2>14-Day Storm Check</h2><p id="modelsStormCheck">Checking next 14 days for storm potential.</p></div>
@@ -615,61 +714,6 @@
     <div class="card"><h3>Additional Sources</h3><a class="btn btn-ghost" id="rainViewerLink" href="https://www.rainviewer.com/map.html?loc=42.97,-88.23,7&oFa=0&oC=0&oU=0&oCS=1&oF=0&oAP=0&rm=1&c=1&o=83&lm=0&th=0&sm=1&sn=1" target="_blank" rel="noopener">Open RainViewer for This Location</a><a class="btn btn-ghost" id="windyLink" href="https://www.windy.com/-Rain-thunder-rain?rain,42.97,-88.23,7" target="_blank" rel="noopener">Open Windy in New Tab for This Location</a><a class="btn btn-ghost" href="https://radar.weather.gov/ridge/standard/KMKX_loop.gif" target="_blank" rel="noopener">Open NWS Milwaukee Radar</a></div>
   </div>
 
-  <!-- AVERAGE - READ ONLY -->
-  <div id="page-average" class="page">
-    <h2 style="margin-bottom:12px">Average Report &bull; Next 7 Days &bull; <span class="loc-name">Waukesha</span></h2>
-    <div class="card">
-      <h3>Live Values From Scan — Read Only</h3>
-      <p style="font-size:13px">These values come from the model scan. They cannot be edited, so they cannot get stuck.</p>
-      <div class="readonly-grid">
-        <div class="readonly-tile"><span>ECMWF &bull; 7-Day</span><b id="roEuro">—</b><small id="roEuroStatus">Saved</small></div>
-        <div class="readonly-tile"><span>GFS &bull; 7-Day</span><b id="roGFS">—</b><small id="roGFSStatus">Saved</small></div>
-        <div class="readonly-tile"><span>ICON &bull; 7-Day</span><b id="roICON">—</b><small id="roICONStatus">Saved</small></div>
-        <div class="readonly-tile" style="border-color:#00a8e8;background:#082f49"><span>Blended Estimate</span><b id="roNBM">—</b><small>Without GFS average</small></div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="mini-btn" id="recalcBtn" onclick="recalcAverage(this)"><span id="recalcBtnText">Recalculate Average</span></button>
-        <button type="button" class="mini-btn" id="resetLiveBtn" onclick="resetToLive(this)"><span id="resetLiveText">Reset to Live Values</span></button>
-      </div>
-      <div id="recalcStatus" class="status-line">Live values shown. Scanner will update these values.</div>
-      <div class="card-section average-summary">
-        <div style="font-size:12px;font-weight:800">AVERAGE &bull; TOTAL SNOW ACCUMULATION &bull; NEXT 7 DAYS</div>
-        <div class="average-total" id="out">—</div>
-        <p id="det">Loading.</p>
-        <p>Without GFS: <b id="nog">—</b></p>
-        <p id="conf">Confidence: —</p>
-      </div>
-    </div>
-    <div class="card">
-      <h2>Snow Potential by Model &bull; Next 7 Days &bull; Line Graph &bull; <span class="loc-name">Waukesha</span></h2>
-      <div class="legend">
-        <span><span class="line-swatch" style="background:#38bdf8"></span> ECMWF</span>
-        <span><span class="line-swatch" style="background:#ef4444"></span> GFS</span>
-        <span><span class="line-swatch" style="background:#facc15"></span> ICON</span>
-        <span><span class="line-swatch" style="background:#c084fc"></span> Likely (median)</span>
-        <span><span class="line-swatch dashed"></span> Average</span>
-      </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <button type="button" class="line-toggle" data-line="ecmwf" onclick="toggleLine('ecmwf', this)">Hide ECMWF</button>
-        <button type="button" class="line-toggle" data-line="gfs" onclick="toggleLine('gfs', this)">Hide GFS</button>
-        <button type="button" class="line-toggle" data-line="icon" onclick="toggleLine('icon', this)">Hide ICON</button>
-        <button type="button" class="line-toggle" data-line="likely" onclick="toggleLine('likely', this)">Hide Likely</button>
-        <button type="button" class="line-toggle" data-line="avg" onclick="toggleLine('avg', this)">Hide Average</button>
-      </div>
-      <div class="graph-wrap">
-        <div id="lineGraphContainerAvg">Loading line graph.</div>
-        <div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-top:6px"><span>0 in.</span><span class="graphMaxLabel">Scale: 0 to 12 in.</span><span>Higher line = More snow</span></div>
-      </div>
-      <p id="graphSummaryAvg" style="font-size:13px;margin-top:8px">Same totals as Now page.</p>
-      <details><summary>Daily Values</summary><p id="graphTableAvg">Loading.</p></details>
-      <div class="card-section">
-        <h3>Interpretation</h3>
-        <ul><li>Under 1 in.: Flurries only</li><li>1 to 3 in.: Light snow</li><li>3 to 6 in.: Plowable snow</li><li>Over 6 in.: Major event, models in agreement</li></ul>
-        <p id="avgInterpretation">Current assessment: Checking.</p>
-      </div>
-    </div>
-  </div>
-
   <div class="footer"><span class="loc-name">Waukesha</span> Snow Forecast &bull; Data: Open-Meteo model guidance and ensemble forecasts, NWS forecasts and alerts for U.S. locations, Windy, <span id="forecastAuthorityName">forecast authority lookup pending</span> &bull; This is a hybrid forecast app, not an official weather service. For official forecasts and warnings, check <a id="officialForecastLink" href="https://www.weather.gov/" target="_blank" rel="noopener">the official weather service for this location</a>.</div>
 </div>
 
@@ -708,6 +752,9 @@ var nwsForecastError='';
 var nwsForecastRequest=0;
 var hourlySnowRequest=0;
 var hourlySnowStatus='pending';
+var snowRatioForecastStatus='pending';
+var snowRatioForecastMessage='';
+var snowRatioTotals={ecmwf:null,gfs:null,icon:null};
 var hourlySnowGraphMode='hourly';
 var hiddenLines = {ecmwf:false, gfs:false, icon:false, avg:false, likely:false};
 var overviewDataStatus = 'saved';
@@ -1150,7 +1197,7 @@ function pickSearchResult(lat, lon, name, admin1, countryCode, encodedCountry){
   currentLoc={name:name, state:admin1||'', country:decodeURIComponent(encodedCountry||''), country_code:(countryCode||'').toUpperCase(), lat:lat, lon:lon, key:'search'}; saveLoc(); updateLocUI();
   var box=document.getElementById('locSearchResults'); if(box) box.innerHTML='';
   var inp=document.getElementById('locSearch'); if(inp) inp.value=name;
-  setStatusLine('locStatus','Location set to '+name+(admin1?', '+admin1:'')+'. Rescanning models for this location.', 'done'); runScanner(document.getElementById('rescanBtn'));
+  setStatusLine('locStatus','Location set to '+name+(admin1?', '+admin1:'')+'. Rescanning models for this location.', 'done'); showTab('page-now'); runScanner(document.getElementById('rescanBtn'));
 }
 function setBtnLoading(btn, textElId, loadingText, isLoading){
   if(!btn) return; var txt = textElId ? document.getElementById(textElId) : null;
@@ -1183,7 +1230,7 @@ function showTab(id, btn){
   tabSwitchTimer=setTimeout(function(){
     var pages=document.querySelectorAll('.page'); for(var i=0;i<pages.length;i++){ pages[i].classList.remove('show'); }
     var el=document.getElementById(id); if(el) el.classList.add('show');
-    window.scrollTo(0,0); if(id==='page-average'){ calcLive(); renderGraph(); } if(id==='page-calendar'){ renderCalendar(); }
+    window.scrollTo(0,0); if(id==='page-models'){ calcLive(); renderGraph(); } if(id==='page-calendar'){ renderCalendar(); }
   }, 180);
 }
 document.addEventListener('click',function(event){
@@ -1287,7 +1334,8 @@ function bindSnowHourlyGraphHover(svg){
   svg.addEventListener('pointermove',function(event){
     var bar=event.target.closest?event.target.closest('[data-snow-amount]'):null;
     if(!bar){hideGraphHoverTooltip();return;}
-    showGraphHoverTooltip(event,Number(bar.getAttribute('data-snow-amount')).toFixed(2)+' in.');
+    var time=bar.getAttribute('data-snow-time');
+    showGraphHoverTooltip(event,(time?time+': ':'')+Number(bar.getAttribute('data-snow-amount')).toFixed(2)+' in.');
   });
   svg.addEventListener('pointerleave',hideGraphHoverTooltip);
 }
@@ -1379,14 +1427,33 @@ function median(values){
   var middle=Math.floor(sorted.length/2);
   return sorted.length%2?sorted[middle]:(sorted[middle-1]+sorted[middle])/2;
 }
+function snowStormDateInfo(hour){
+  var match=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(hour.timeKey||'');
+  return {
+    time:match?new Date(Date.UTC(+match[1],+match[2]-1,+match[3],+match[4],+match[5])):hour.time,
+    timeZone:match?'UTC':hour.timeZone||undefined
+  };
+}
+function formatSnowStormDate(hour){
+  var local=snowStormDateInfo(hour);
+  return local.time.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:local.timeZone});
+}
+function formatSnowStormTime(hour){
+  var local=snowStormDateInfo(hour);
+  return local.time.toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:local.timeZone});
+}
 function renderSnowHourlyGraph(){
   var summary=document.getElementById('snowLikelihoodSummary');
+  var ratioSummary=document.getElementById('snowRatioSummary');
+  var stormWindows=document.getElementById('snowStormWindows');
   var chart=document.getElementById('snowHourlyChart');
   var note=document.getElementById('snowHourlyNote');
   if(!chart) return;
   hideGraphHoverTooltip();
+  renderSnowRatioVisualizer();
   var hasModelData=hourlyData.some(function(h){return h.modelSnow && h.modelSnow.ecmwf!==null;});
   if(!hasModelData){
+    if(stormWindows){stormWindows.hidden=true;stormWindows.innerHTML='';}
     if(hourlySnowStatus==='pending'){
       if(summary) summary.textContent='Comparing hourly snowfall forecasts from ECMWF, GFS, and ICON.';
       chart.textContent='Hourly snowfall graph will appear after the live model scan.';
@@ -1396,20 +1463,28 @@ function renderSnowHourlyGraph(){
       chart.textContent='Could not load the model-based hourly snowfall graph. Try Rescan Models.';
       if(note) note.textContent='The regular hourly forecast above remains available. Model comparison is guidance, not an official warning.';
     }
+    if(ratioSummary) ratioSummary.textContent=snowRatioForecastStatus==='pending'?'10:1 snow-ratio total for the next 48 hours: waiting for model data.':'10:1 snow-ratio total is unavailable for this scan.';
     return;
   }
   var modelTotals={ecmwf:0,gfs:0,icon:0};
+  var ratioTotals48={ecmwf:0,gfs:0,icon:0};
   var hourlyMedians=[];
   var cumulativeMedians=[];
   var runningTotals={ecmwf:0,gfs:0,icon:0};
   var peak={amount:0,hour:null};
-  var firstSnow=null,lastSnow=null;
-  hourlyData.forEach(function(h){
+  var stormEvents=[];
+  var activeStorm=null;
+  hourlyData.forEach(function(h,index){
     var snow=h.modelSnow||{ecmwf:0,gfs:0,icon:0};
     var ecmwf=Number(snow.ecmwf)||0, gfs=Number(snow.gfs)||0, icon=Number(snow.icon)||0;
     modelTotals.ecmwf+=ecmwf;
     modelTotals.gfs+=gfs;
     modelTotals.icon+=icon;
+    if(h.modelSnowRatio){
+      ratioTotals48.ecmwf+=h.modelSnowRatio.ecmwf||0;
+      ratioTotals48.gfs+=h.modelSnowRatio.gfs||0;
+      ratioTotals48.icon+=h.modelSnowRatio.icon||0;
+    }
     runningTotals.ecmwf+=ecmwf;
     runningTotals.gfs+=gfs;
     runningTotals.icon+=icon;
@@ -1417,23 +1492,73 @@ function renderSnowHourlyGraph(){
     hourlyMedians.push(likely);
     cumulativeMedians.push(median([runningTotals.ecmwf,runningTotals.gfs,runningTotals.icon]));
     if(likely>peak.amount){peak={amount:likely,hour:h};}
-    if(likely>=0.005){if(!firstSnow) firstSnow=h; lastSnow=h;}
+    if(likely>=0.005){
+      var snowFreeHours=activeStorm?index-activeStorm.lastIndex-1:Infinity;
+      if(!activeStorm||snowFreeHours>8){
+        activeStorm={start:h,end:h,lastIndex:index,modelTotals:{ecmwf:0,gfs:0,icon:0}};
+        stormEvents.push(activeStorm);
+      }
+      activeStorm.end=h;
+      activeStorm.lastIndex=index;
+      activeStorm.modelTotals.ecmwf+=ecmwf;
+      activeStorm.modelTotals.gfs+=gfs;
+      activeStorm.modelTotals.icon+=icon;
+    }
   });
+  if(stormWindows){
+    stormWindows.hidden=stormEvents.length===0;
+    stormWindows.innerHTML=stormEvents.map(function(storm,index){
+      var eventValues=[storm.modelTotals.ecmwf,storm.modelTotals.gfs,storm.modelTotals.icon];
+      var eventMedian=median(eventValues);
+      var eventLow=Math.min.apply(null,eventValues), eventHigh=Math.max.apply(null,eventValues);
+      var hasMedianBaseline=eventMedian>0;
+      var lessPercent=hasMedianBaseline?Math.round((eventMedian-eventLow)/eventMedian*100):null;
+      var morePercent=hasMedianBaseline?Math.round((eventHigh-eventMedian)/eventMedian*100):null;
+      var medianPosition=eventHigh>eventLow?(eventMedian-eventLow)/(eventHigh-eventLow)*100:50;
+      var startDate=formatSnowStormDate(storm.start), endDate=formatSnowStormDate(storm.end);
+      var eventDate=startDate===endDate?startDate:startDate+' – '+endDate;
+      var eventLabel=escapeHTML(eventDate);
+      var ariaLabel='Possible snowfall for '+eventDate+': '+eventLow.toFixed(1)+' to '+eventHigh.toFixed(1)+' inches, median '+eventMedian.toFixed(1)+' inches.';
+      return '<details class="snow-storm-card"><summary><span>'+eventLabel+'</span><span class="snow-storm-toggle" aria-hidden="true"></span></summary><div class="snow-storm-details">'+
+        '<div class="snow-storm-times">'+
+          '<div class="snow-storm-time"><span>Starts</span><strong>'+escapeHTML(formatSnowStormTime(storm.start))+'</strong></div>'+
+          '<div class="snow-storm-time"><span>Ends</span><strong>'+escapeHTML(formatSnowStormTime(storm.end))+'</strong></div>'+
+        '</div>'+
+        '<div class="snowfall-range snowfall-range-event" role="group" aria-label="'+escapeHTML(ariaLabel)+'">'+
+          '<div class="snowfall-range-heading"><span class="snowfall-range-label">Possible snowfall · event total</span><strong class="snowfall-range-amount">'+eventLow.toFixed(1)+'–'+eventHigh.toFixed(1)+' in.</strong></div>'+
+          '<div class="snowfall-range-changes"><span>'+(hasMedianBaseline?lessPercent+'% less':'— less')+'</span><span>'+(hasMedianBaseline?morePercent+'% more':'— more')+'</span></div>'+
+          '<div class="snowfall-range-track" role="img" aria-label="'+escapeHTML(ariaLabel)+'"><span class="snowfall-range-marker" style="left:'+medianPosition+'%"></span></div>'+
+          '<div class="snowfall-range-values">'+
+            '<span><small>Lower possible total</small><strong>'+eventLow.toFixed(1)+' in.</strong></span>'+
+            '<span><small>Most likely (median)</small><strong>'+eventMedian.toFixed(1)+' in.</strong></span>'+
+            '<span><small>Higher possible total</small><strong>'+eventHigh.toFixed(1)+' in.</strong></span>'+
+          '</div>'+
+          '<p class="snowfall-range-basis">'+(hasMedianBaseline?'Percent changes are relative to the median of the three model totals.':'Percent changes are unavailable because the median model total is 0.0 in.')+'</p>'+
+        '</div></div></details>';
+    }).join('');
+  }
   var totals=[modelTotals.ecmwf,modelTotals.gfs,modelTotals.icon];
   var likelyTotal=median(totals);
-  var low=Math.min.apply(null,totals), high=Math.max.apply(null,totals);
+  var high=Math.max.apply(null,totals);
   var modelSnowCount=totals.filter(function(total){return total>=0.05;}).length;
-  var summaryText=likelyTotal<0.05?
+  var summaryText=high<0.05?
     'No meaningful snow accumulation is indicated in the next 48 hours.':
-    'Most likely total: '+likelyTotal.toFixed(1)+' in. (median of 3 models) • Model range: '+low.toFixed(1)+'–'+high.toFixed(1)+' in. • Snow signal: '+modelSnowCount+' of 3 models.';
+    'Most likely total: '+likelyTotal.toFixed(1)+' in. (median of 3 models) • Snow signal: '+modelSnowCount+' of 3 models.';
   if(peak.hour) summaryText+=' Peak hour: '+peak.amount.toFixed(2)+' in. around '+peak.hour.time.toLocaleString('en-US',{weekday:'short',hour:'numeric'})+'.';
   if(summary) summary.textContent=summaryText;
+  if(ratioSummary){
+    if(snowRatioForecastStatus==='ready'){
+      var ratioValues=[ratioTotals48.ecmwf,ratioTotals48.gfs,ratioTotals48.icon];
+      ratioSummary.textContent='10:1 total for the next 48 hours: ECMWF '+ratioTotals48.ecmwf.toFixed(1)+' in., GFS '+ratioTotals48.gfs.toFixed(1)+' in., ICON '+ratioTotals48.icon.toFixed(1)+' in. Expected amount (median): '+median(ratioValues).toFixed(1)+' in.';
+    }else{
+      ratioSummary.textContent=snowRatioForecastStatus==='pending'?'10:1 snow-ratio total for the next 48 hours: waiting for model data.':'10:1 snow-ratio total is unavailable for this scan.';
+    }
+  }
   if(note){
-    var windowText=firstSnow?' Most likely snow window: '+firstSnow.time.toLocaleString('en-US',{weekday:'short',hour:'numeric'})+' to '+lastSnow.time.toLocaleString('en-US',{weekday:'short',hour:'numeric'})+'.':'';
     note.textContent=(hourlySnowGraphMode==='cumulative'?
-      'Line shows cumulative snowfall using the median of each model’s running total. Hover along the line for the total at that hour.':
+      'Bars show the running cumulative median snowfall.':
       'Bars show the hourly median across ECMWF, GFS, and ICON.')+
-      ' The range compares each model’s 48-hour total; model guidance can change and is not a guarantee.'+windowText;
+      ' Model guidance can change and is not a guarantee.';
   }
   var W=940,H=290,PL=56,PR=18,PT=18,PB=42,chartW=W-PL-PR,chartH=H-PT-PB;
   var graphValues=hourlySnowGraphMode==='cumulative'?cumulativeMedians:hourlyMedians;
@@ -1442,35 +1567,19 @@ function renderSnowHourlyGraph(){
   var slot=chartW/hourlyData.length, barW=Math.max(3,slot*0.58);
   function yPos(v){return PT+chartH-(v/scale)*chartH;}
   var isCumulative=hourlySnowGraphMode==='cumulative';
-  var graphLabel=isCumulative?'Cumulative most-likely snowfall':'Median hourly snowfall';
+  var graphLabel=isCumulative?'Cumulative median snowfall':'Median hourly snowfall';
   var svg='<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+graphLabel+' forecast for '+escapeHTML(currentLoc.name)+' for the next 48 hours"><title>'+graphLabel+' for '+escapeHTML(currentLoc.name)+'; median of ECMWF, GFS, and ICON</title><rect x="'+PL+'" y="'+PT+'" width="'+chartW+'" height="'+chartH+'" fill="transparent" pointer-events="all"/>';
   for(var step=0;step<=4;step++){
     var value=scale*(4-step)/4, y=yPos(value);
     svg+='<line x1="'+PL+'" y1="'+y.toFixed(1)+'" x2="'+(W-PR)+'" y2="'+y.toFixed(1)+'" stroke="#334155" stroke-width="1"/>';
     svg+='<text x="'+(PL-8)+'" y="'+(y+4).toFixed(1)+'" font-size="11" fill="#94a3b8" text-anchor="end">'+value.toFixed(2)+' in.</text>';
   }
-  if(isCumulative){
-    var pathPoints=[];
-    for(var lineIdx=0;lineIdx<cumulativeMedians.length;lineIdx++){
-      var lineX=PL+lineIdx*slot+slot/2, lineY=yPos(cumulativeMedians[lineIdx]);
-      pathPoints.push(lineX.toFixed(1)+','+lineY.toFixed(1));
-    }
-    svg+='<polyline points="'+pathPoints.join(' ')+'" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>';
-    for(var pointIdx=0;pointIdx<cumulativeMedians.length;pointIdx++){
-      var pointX=PL+pointIdx*slot+slot/2, pointY=yPos(cumulativeMedians[pointIdx]);
-      svg+='<circle cx="'+pointX.toFixed(1)+'" cy="'+pointY.toFixed(1)+'" r="2.5" fill="#38bdf8" pointer-events="none"/>';
-    }
-    for(var hitIdx=0;hitIdx<cumulativeMedians.length;hitIdx++){
-      var hitAmount=cumulativeMedians[hitIdx], hitHour=hourlyData[hitIdx];
-      svg+='<rect data-snow-amount="'+hitAmount.toFixed(2)+'" aria-label="'+hitAmount.toFixed(2)+' inches cumulative at '+hitHour.time.toLocaleString('en-US',{weekday:'short',hour:'numeric'})+'" x="'+(PL+hitIdx*slot).toFixed(1)+'" y="'+PT+'" width="'+slot.toFixed(1)+'" height="'+chartH+'" fill="transparent" pointer-events="all"/>';
-    }
-  }else{
-    for(var idx=0;idx<hourlyData.length;idx++){
-      var h=hourlyData[idx], amount=hourlyMedians[idx]||0;
-      var x=PL+idx*slot+(slot-barW)/2, ybar=yPos(amount), barH=amount>0?Math.max(2,PT+chartH-ybar):0;
-      if(barH>0){
-        svg+='<rect data-snow-amount="'+amount.toFixed(2)+'" aria-label="'+amount.toFixed(2)+' inches per hour" x="'+x.toFixed(1)+'" y="'+(PT+chartH-barH).toFixed(1)+'" width="'+barW.toFixed(1)+'" height="'+barH.toFixed(1)+'" rx="2" fill="#38bdf8"/>';
-      }
+  for(var idx=0;idx<hourlyData.length;idx++){
+    var h=hourlyData[idx], amount=graphValues[idx]||0;
+    var x=PL+idx*slot+(slot-barW)/2, ybar=yPos(amount), barH=amount>0?Math.max(2,PT+chartH-ybar):0;
+    var barTime=formatSnowStormTime(h);
+    if(barH>0){
+      svg+='<rect data-snow-amount="'+amount.toFixed(2)+'" data-snow-time="'+escapeHTML(barTime)+'" aria-label="'+amount.toFixed(2)+' inches '+(isCumulative?'cumulative':'per hour')+' at '+escapeHTML(barTime)+'" x="'+x.toFixed(1)+'" y="'+(PT+chartH-barH).toFixed(1)+'" width="'+barW.toFixed(1)+'" height="'+barH.toFixed(1)+'" rx="2" fill="#38bdf8"/>';
     }
   }
   for(var idx=0;idx<hourlyData.length;idx++){
@@ -1483,37 +1592,97 @@ function renderSnowHourlyGraph(){
   chart.innerHTML=svg;
   bindSnowHourlyGraphHover(chart.querySelector('svg'));
 }
+function renderSnowRatioVisualizer(){
+  var target=document.getElementById('model10to1Visualizer');
+  if(!target) return;
+  if(snowRatioForecastStatus==='pending'){
+    target.textContent='Loading 10:1 model estimates.';
+    return;
+  }
+  if(snowRatioForecastStatus!=='ready'){
+    target.textContent=snowRatioForecastMessage||'10:1 model estimates are unavailable for this scan.';
+    return;
+  }
+  var models=[{key:'ecmwf',label:'ECMWF'},{key:'gfs',label:'GFS'},{key:'icon',label:'ICON'}];
+  var max=Math.max.apply(null,models.map(function(model){return snowRatioTotals[model.key]||0;}));
+  var scale=Math.max(0.1,Math.ceil(max*2)/2);
+  var html='<div class="ratio-axis"><span>Model</span><span>0–'+scale.toFixed(1)+' in.</span><span>Total</span></div>';
+  models.forEach(function(model){
+    var value=snowRatioTotals[model.key]||0;
+    var width=Math.min(100,value/scale*100);
+    html+='<div class="ratio-row"><span>'+model.label+'</span><div class="ratio-track" role="meter" aria-label="'+model.label+' 10:1 snowfall estimate" aria-valuemin="0" aria-valuemax="'+scale.toFixed(1)+'" aria-valuenow="'+value.toFixed(1)+'"><div class="ratio-fill '+model.key+'" style="width:'+width.toFixed(1)+'%"></div></div><strong>'+value.toFixed(1)+' in.</strong></div>';
+  });
+  target.innerHTML=html;
+}
 async function scanHourlySnowModels(lat,lon){
   var requestId=++hourlySnowRequest;
+  var models=[{key:'ecmwf',id:'ecmwf_ifs'},{key:'gfs',id:'gfs_seamless'},{key:'icon',id:'icon_seamless'}];
   hourlySnowStatus='pending';
+  snowRatioForecastStatus='pending';
+  snowRatioForecastMessage='';
+  snowRatioTotals={ecmwf:null,gfs:null,icon:null};
+  hourlyData.forEach(function(hour){delete hour.modelSnow;delete hour.modelSnowRatio;});
   renderSnowHourlyGraph();
-  var url='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&hourly=snowfall&models=ecmwf_ifs,gfs_seamless,icon_seamless&timezone=auto&forecast_days=3';
+  var url='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&hourly=snowfall,precipitation&models=ecmwf_ifs,gfs_seamless,icon_seamless&timezone=auto&forecast_days=8&precipitation_unit=inch';
   try{
-    var result=await fetchTimeout(url,8000);
+    var result=await fetchTimeout(url,10000);
     var data=result.hourly;
-    if(!data||!data.time||!data.snowfall_ecmwf_ifs||!data.snowfall_gfs_seamless||!data.snowfall_icon_seamless) throw new Error('Hourly model snowfall fields are unavailable');
+    var units=result.hourly_units||{};
+    if(!data||!Array.isArray(data.time)||models.some(function(model){return !Array.isArray(data['snowfall_'+model.id]);})) throw new Error('Hourly model snowfall fields are unavailable');
+    if(models.some(function(model){return snowfallToInches(1,units['snowfall_'+model.id])===null;})) throw new Error('Hourly model snowfall units are unavailable');
     if(requestId!==hourlySnowRequest) return;
     if(lat!==currentLoc.lat||lon!==currentLoc.lon){
       hourlySnowStatus='fail';
+      snowRatioForecastStatus='failed';
+      snowRatioForecastMessage='The location changed during the 10:1 model scan. Rescan to update it.';
       renderSnowHourlyGraph();
       return;
     }
     var indices={};
     data.time.forEach(function(time,index){indices[time]=index;});
-    if(hourlyData.some(function(h){return indices[h.timeKey]===undefined;})) throw new Error('Hourly model timestamps do not match the location forecast');
-    hourlyData.forEach(function(h){
-      var index=indices[h.timeKey];
-      h.modelSnow={
-        ecmwf:cmToIn(data.snowfall_ecmwf_ifs[index]),
-        gfs:cmToIn(data.snowfall_gfs_seamless[index]),
-        icon:cmToIn(data.snowfall_icon_seamless[index])
-      };
+    if(hourlyData.some(function(hour){return indices[hour.timeKey]===undefined;})) throw new Error('Hourly model timestamps do not match the location forecast');
+    var ratioFieldsAvailable=models.every(function(model){
+      var field='precipitation_'+model.id;
+      return Array.isArray(data[field])&&snowfallToInches(1,units[field])!==null;
+    });
+    if(ratioFieldsAvailable){
+      snowRatioTotals={ecmwf:0,gfs:0,icon:0};
+      models.forEach(function(model){
+        var snow=data['snowfall_'+model.id],precip=data['precipitation_'+model.id];
+        var snowUnit=units['snowfall_'+model.id],precipUnit=units['precipitation_'+model.id];
+        var limit=Math.min(168,data.time.length);
+        for(var i=0;i<limit;i++){
+          var snowIn=snowfallToInches(snow[i],snowUnit);
+          var precipIn=snowfallToInches(precip[i],precipUnit);
+          if(Number.isFinite(snowIn)&&snowIn>0&&Number.isFinite(precipIn)&&precipIn>0) snowRatioTotals[model.key]+=precipIn*10;
+        }
+      });
+      snowRatioForecastStatus='ready';
+    }else{
+      snowRatioForecastStatus='failed';
+      snowRatioForecastMessage='Model-specific precipitation data for the 10:1 estimate is unavailable.';
+    }
+    hourlyData.forEach(function(hour){
+      var index=indices[hour.timeKey];
+      hour.modelSnow={};
+      hour.modelSnowRatio={};
+      models.forEach(function(model){
+        var snowUnit=units['snowfall_'+model.id];
+        var snowIn=snowfallToInches(data['snowfall_'+model.id][index],snowUnit);
+        var precipField='precipitation_'+model.id;
+        var precipIn=ratioFieldsAvailable?snowfallToInches(data[precipField][index],units[precipField]):null;
+        if(snowIn===null) throw new Error('An hourly snowfall value could not be converted to inches');
+        hour.modelSnow[model.key]=snowIn;
+        hour.modelSnowRatio[model.key]=ratioFieldsAvailable&&snowIn>0&&Number.isFinite(precipIn)&&precipIn>0?precipIn*10:0;
+      });
     });
     hourlySnowStatus='done';
     renderSnowHourlyGraph();
   }catch(e){
     if(requestId!==hourlySnowRequest) return;
     hourlySnowStatus='fail';
+    snowRatioForecastStatus='failed';
+    snowRatioForecastMessage='10:1 model estimates are unavailable for this scan. Try Rescan Models.';
     renderSnowHourlyGraph();
   }
 }
@@ -1737,8 +1906,8 @@ function updateAverage(){
   el=safeEl('avgConfidence'); if(el) el.textContent='Confidence: '+Math.round(conf)+' percent. Range '+spread.toFixed(1)+' in. '+(spread<2?'Models are in agreement.':'Models differ.');
   el=safeEl('avgVerdict'); if(el) el.textContent=spread<2?'Assessment: Models are in agreement. The average is reliable.':g>e*3?'Assessment: GFS is substantially higher than the other models. The value without GFS is more representative.':'Assessment: Models are approaching agreement.';
   el=safeEl('stormHeadline'); if(el) el.textContent='GFS '+g.toFixed(1)+' in. compared with ECMWF '+e.toFixed(1)+' in. — next 7 days';
-  el=safeEl('stormSub'); if(el) el.textContent='Current scan for '+currentLoc.name+': GFS '+g.toFixed(1)+' in. ECMWF '+e.toFixed(1)+' in. ICON '+ic.toFixed(1)+' in. Average '+avg.toFixed(1)+' in. — next 7 days. 14-day totals in Calendar.';
-  el=safeEl('modelsAvgText'); if(el) el.textContent='Average next 7 days: '+avg.toFixed(1)+' in. Without GFS: '+noG.toFixed(1)+' in. Range: '+spread.toFixed(1)+' in.';
+  el=safeEl('stormSub'); if(el) el.textContent='Current scan for '+currentLoc.name+': GFS '+g.toFixed(1)+' in. ECMWF '+e.toFixed(1)+' in. ICON '+ic.toFixed(1)+' in. Expected amount (model mean) '+avg.toFixed(1)+' in. — next 7 days. 14-day totals in Calendar.';
+  el=safeEl('modelsAvgText'); if(el) el.textContent='Expected amount (mean of 3 models) next 7 days: '+avg.toFixed(1)+' in. Without GFS: '+noG.toFixed(1)+' in. Range: '+spread.toFixed(1)+' in.';
   el=safeEl('modelsVerdict'); if(el) el.textContent=spread<2?'Assessment: Models are in agreement. Confidence is high.':'Assessment: Models differ. Confidence is low.';
   el=safeEl('barAvg'); if(el) el.style.width=Math.min(100,avg*8+10)+'%';
   el=safeEl('chipTrust'); if(el) el.textContent='Confidence: '+Math.round(conf)+' percent';
@@ -1775,7 +1944,10 @@ async function runScanner(btn){
   renderCalendar(); renderTenday();
   hourlySnowRequest++;
   hourlySnowStatus='pending';
-  hourlyData.forEach(function(hour){delete hour.modelSnow;});
+  snowRatioForecastStatus='pending';
+  snowRatioForecastMessage='';
+  snowRatioTotals={ecmwf:null,gfs:null,icon:null};
+  hourlyData.forEach(function(hour){delete hour.modelSnow;delete hour.modelSnowRatio;});
   renderSnowHourlyGraph();
   var rescanBtn = btn || document.getElementById('rescanBtn');
   setBtnLoading(rescanBtn, 'rescanBtnText', 'Scanning...', true); setStatusLine('rescanStatus','Scan started for '+currentLoc.name+'. Checking models one at a time.', 'loading');
@@ -1873,7 +2045,7 @@ async function runScanner(btn){
       var hn=safeEl('hourlyLiveNote'); if(hn) hn.textContent='Live 48-hour forecast updated for '+currentLoc.name+'.';
     }
     setStatus('current','done');
-  }catch(e){ bestMatchSnowStatus='error'; bestMatchSnowError=e&&e.message?e.message:'Open-Meteo request failed'; renderCalendar(); hourlySnowStatus='fail'; renderSnowHourlyGraph(); var rc2=safeEl('result-current'); if(rc2) rc2.textContent='Current weather: Unavailable. Saved value retained.'; setStatus('current','fail'); renderHourly(); }
+  }catch(e){ bestMatchSnowStatus='error'; bestMatchSnowError=e&&e.message?e.message:'Open-Meteo request failed'; renderCalendar(); hourlySnowStatus='fail'; snowRatioForecastStatus='failed'; snowRatioForecastMessage='Current forecast data for the 10:1 estimate is unavailable.'; renderSnowHourlyGraph(); var rc2=safeEl('result-current'); if(rc2) rc2.textContent='Current weather: Unavailable. Saved value retained.'; setStatus('current','fail'); renderHourly(); }
   if((currentLoc.country_code||'').toUpperCase()==='US'){
     await loadNwsForecast(LAT,LON);
   }else{
