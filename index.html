@@ -7,13 +7,19 @@
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0a0f1a;color:#e5e7eb}
-  header{background:linear-gradient(180deg,#0b2a5a,#0ea5e9);padding:18px 14px;text-align:center;position:sticky;top:0;z-index:50}
+  header{background:linear-gradient(180deg,#0b2a5a,#0ea5e9);padding:54px 14px 18px;text-align:center;position:sticky;top:0;z-index:50}
   header h1{font-size:26px;text-transform:uppercase;line-height:1.1}
   header p{font-size:12px;opacity:.9;margin-top:6px}
-  nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:12px}
-  nav button{background:#1e293b;color:white;padding:9px 14px;border-radius:999px;font-weight:700;font-size:13px;border:1px solid #2a364a;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px}
-  nav button.active{background:white;color:#0f172a}
-  nav button.loading{opacity:.6;cursor:wait}
+  .menu-toggle{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:42px;height:38px;border:1px solid rgba(255,255,255,.35);border-radius:10px;background:rgba(15,23,42,.35);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;cursor:pointer}
+  .menu-toggle span{display:block;width:20px;height:2px;background:#fff;border-radius:2px;transition:transform .2s ease,opacity .16s ease}
+  .menu-toggle:hover,.menu-toggle[aria-expanded="true"]{background:rgba(15,23,42,.65)}
+  .menu-toggle[aria-expanded="true"] span:first-child{transform:translateY(7px) rotate(45deg)}
+  .menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0;transform:scaleX(.35)}
+  .menu-toggle[aria-expanded="true"] span:last-child{transform:translateY(-7px) rotate(-45deg)}
+  .tab-menu{position:fixed;left:62px;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;width:190px;padding:6px;background:#111827;border:1px solid #2a364a;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.4);text-align:left;z-index:60}
+  .tab-menu[hidden]{display:none}
+  .tab-menu button{display:block;width:100%;padding:10px 12px;border:0;border-radius:9px;background:transparent;color:#e5e7eb;text-align:left;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+  .tab-menu button:hover,.tab-menu button.active{background:#1e293b;color:#7dd3fc}
   .wrap{max-width:920px;margin:0 auto;padding:14px}
   .page{display:none}
   .page.show{display:block}
@@ -21,6 +27,14 @@
   .card p,.card li{color:#cbd5e1;line-height:1.5;font-size:14px}
   .card h2{font-size:18px;margin-bottom:10px}
   .card h3{font-size:15px;margin-bottom:6px}
+  .model-scan-dropdown{padding:0;overflow:hidden}
+  .model-scan-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:16px;list-style:none}
+  .model-scan-summary::-webkit-details-marker{display:none}
+  .model-scan-summary::before{content:"";width:8px;height:8px;border-top:2px solid #7dd3fc;border-right:2px solid #7dd3fc;transform:rotate(45deg);transition:transform .18s ease;flex-shrink:0}
+  .model-scan-dropdown[open]>.model-scan-summary::before{transform:rotate(135deg)}
+  .model-scan-summary h2{margin:0;flex:1}
+  .model-scan-summary span{font-size:12px;color:#94a3b8;text-align:right}
+  .model-scan-content{padding:0 16px 16px}
   .notice{background:#fbbf24;color:#111827;border-radius:12px;padding:12px;margin-bottom:12px}
   .big{font-size:64px;font-weight:900;line-height:1}
   .chip{display:inline-block;background:#0f172a;border:1px solid #2a364a;padding:5px 10px;border-radius:999px;font-size:12px;margin:3px 3px 0 0}
@@ -36,14 +50,25 @@
   .hour .t{font-size:22px;font-weight:900}
   .hour.today{border-color:#00a8e8}
   .hour.tomorrow{border-color:#475569}
-  .day{display:grid;grid-template-columns:90px 1fr 50px 50px 80px;gap:8px;padding:12px 4px;border-top:1px solid #2a364a;align-items:center}
+  .snow-hour-chart{background:#0f172a;border:1px solid #2a364a;border-radius:16px;padding:12px;overflow-x:auto;margin-top:10px}
+  .snow-hour-chart svg{display:block;width:100%;min-width:760px;height:auto}
+  .day{display:grid;grid-template-columns:90px minmax(0,1fr) minmax(145px,auto);gap:10px;padding:12px 4px;border-top:1px solid #2a364a;align-items:start}
   .day:first-child{border-top:0}
+  .day-details{min-width:0}
+  .day-label{font-size:12px;font-weight:800}
+  .day-official{font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.4}
+  .day-amount{white-space:nowrap}
+  .forecast-source{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .forecast-source .status-line{margin:0;flex:1}
   .snow{color:#7dd3fc;font-weight:800;text-align:right}
   .bar{height:8px;background:#334155;border-radius:99px;overflow:hidden;margin:6px 0}
   .fill{height:100%;background:#00a8e8}
   .cal-head{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:11px;color:#94a3b8;font-weight:800;margin:8px 0}
   .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-  .cal-day{background:#111827;border:1px solid #2a364a;border-radius:14px;height:110px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;text-align:center;overflow:hidden}
+  .calendar-controls{display:flex;flex-direction:column;align-items:center;gap:8px;margin:12px 0}
+  .calendar-month-label{font-size:22px;font-weight:900;color:#f8fafc;text-align:center;margin:0}
+  .cal-day{background:#111827;border:1px solid #2a364a;border-radius:14px;height:126px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;text-align:center;overflow:hidden}
+  .cal-day.today{outline:2px solid #f8fafc;outline-offset:1px;position:relative;z-index:1}
   .cal-day.blank{background:transparent;border:1px dashed #1e293b;opacity:.35}
   .cal-day.snow{border:2px solid #00a8e8;background:#082f49}
   .cal-day.variation{border:2px solid #fbbf24;background:#3a2a0a}
@@ -51,13 +76,15 @@
   .cal-day.insufficient{border:1px dashed #475569;background:#0f172a;opacity:.85}
   .cal-day.insufficient .label{color:#94a3b8;font-style:italic}
   .cal-day .num{font-size:18px;font-weight:900;line-height:1}
+  .cal-day .today-label{font-size:8px;line-height:1;font-weight:900;color:#0f172a;background:#f8fafc;border-radius:999px;padding:2px 6px}
   .cal-day .label{font-size:11px;line-height:1.2;color:#cbd5e1}
   .cal-day .amt{font-size:11px;font-weight:800;color:#7dd3fc;line-height:1.2}
+  .cal-day .chance{font-size:10px;line-height:1.1;color:#93c5fd;font-weight:800}
   .cal-day .dot{width:6px;height:6px;border-radius:50%;background:#00a8e8;margin-top:auto}
   .cal-day.variation .dot{background:#fbbf24}
   .cal-day.potential .dot{background:#a78bfa}
   .cal-day.insufficient .dot{background:#475569}
-  @media(max-width:650px){.cal-day{height:98px;padding:8px 2px}.cal-day .num{font-size:16px}.cal-day .label{font-size:10px}.cal-day .amt{font-size:10px}}
+  @media(max-width:650px){.cal-day{height:112px;padding:8px 2px}.cal-day .num{font-size:16px}.cal-day .label{font-size:10px}.cal-day .amt{font-size:10px}.cal-day .chance{font-size:9px}}
   details{background:#0f172a;border:1px solid #2a364a;border-radius:14px;padding:12px;margin-bottom:8px}
   details summary{cursor:pointer;font-weight:800;font-size:14px;list-style:none}
   details summary::-webkit-details-marker{display:none}
@@ -70,9 +97,6 @@
   iframe.radar{width:100%;height:540px;border:0;display:block;background:#000}
   input[type="text"]{width:100%;padding:11px;border-radius:12px;border:1px solid #2a364a;background:#0f172a;color:white;margin:6px 0;font-size:16px;font-family:inherit}
   .footer{text-align:center;opacity:.5;font-size:12px;padding:18px}
-  .timeline-item{border-left:3px solid #00a8e8;padding:0 0 14px 14px;margin-left:6px}
-  .timeline-item.potential{border-left-color:#a78bfa}
-  .timeline-item.variation{border-left-color:#fbbf24}
   ul{padding-left:18px} li{margin-bottom:6px}
   .scan-row{display:flex;gap:10px;align-items:flex-start;padding:12px;border-top:1px solid #2a364a}
   .scan-row:first-child{border-top:0}
@@ -84,8 +108,6 @@
   .scan-result{font-size:14px;color:#e5e7eb;line-height:1.5}
   .progress-bar{height:8px;background:#334155;border-radius:99px;overflow:hidden;margin:10px 0}
   .progress-fill{height:100%;background:#00a8e8;width:0%;transition:width .4s}
-  .avg-box{background:linear-gradient(135deg,#0b2a5a,#0ea5e9);border-radius:20px;padding:18px;text-align:center;margin-top:12px}
-  .avg-box .num{font-size:52px;font-weight:900;line-height:1}
   .mini-btn{background:#1e293b;border:1px solid #2a364a;color:white;padding:8px 14px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px}
   .mini-btn:disabled{opacity:.6;cursor:wait}
   .spinner{width:12px;height:12px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;display:inline-block;animation:spin .7s linear infinite;flex-shrink:0}
@@ -109,6 +131,9 @@
   .line-swatch{width:22px;height:4px;border-radius:2px;display:inline-block}
   .line-swatch.dashed{background:repeating-linear-gradient(90deg,#22c55e 0 6px, transparent 6px 10px)}
   .graph-wrap{background:#0f172a;border:1px solid #2a364a;border-radius:16px;padding:14px;margin-top:10px;overflow-x:auto}
+  .graph-hover-tooltip{position:fixed;z-index:100;padding:8px 12px;border:1px solid #60a5fa;border-radius:10px;background:#0879d1;color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.35);font-size:15px;font-weight:800;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transform:translate3d(0,6px,0);transition:left 80ms linear,top 80ms linear,opacity 160ms ease,transform 180ms ease,visibility 0s linear 180ms}
+  .graph-hover-tooltip.visible{opacity:1;visibility:visible;transform:translate3d(0,0,0);transition-delay:0s}
+  @media(prefers-reduced-motion:reduce){.graph-hover-tooltip{transition:none}}
   .hourly-tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
   .hourly-tabs button{background:#1e293b;border:1px solid #2a364a;color:white;padding:7px 12px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}
   .hourly-tabs button.active{background:white;color:#0f172a}
@@ -129,55 +154,208 @@
   .readonly-tile span{font-size:11px;color:#94a3b8;text-transform:uppercase;font-weight:700}
   .readonly-tile b{font-size:22px;display:block;margin-top:4px}
   .readonly-tile small{font-size:11px;color:#94a3b8}
-  .storm-highlight{background:linear-gradient(135deg,#2e1065,#7c3aed);border:1px solid #a78bfa;border-radius:20px;padding:16px;margin-bottom:12px}
-  .storm-highlight.none{background:#111827;border-color:#2a364a}
   .weather-mode{border-radius:20px;padding:18px;margin-bottom:12px;border:1px solid #2a364a;transition:background .25s,border-color .25s}
   .weather-mode.snow{background:linear-gradient(135deg,#082f49,#0e4b70);border-color:#38bdf8}
   .weather-mode.rain{background:linear-gradient(135deg,#172554,#1d4ed8);border-color:#60a5fa}
   .weather-mode.sunny{background:linear-gradient(135deg,#78350f,#d97706);border-color:#fbbf24}
+  .weather-mode.night{background:linear-gradient(135deg,#0f172a,#312e81);border-color:#818cf8}
   .weather-mode.cloudy{background:linear-gradient(135deg,#1f2937,#475569);border-color:#94a3b8}
   .weather-mode .mode-icon{font-size:44px;line-height:1;float:right}
   .weather-mode h2{margin:0 55px 4px 0}
   .weather-mode p{color:#e5e7eb}
   .area-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
-  @media(max-width:650px){.area-grid{grid-template-columns:1fr}}
+  @media(max-width:650px){.area-grid{grid-template-columns:1fr}.day{grid-template-columns:1fr;gap:4px}.day-amount{white-space:normal;text-align:left}}
   .area-item{background:#0f172a;border:1px solid #2a364a;border-radius:14px;padding:12px;cursor:pointer}
   .area-item:hover{border-color:#00a8e8}
-  .area-item.active{border-color:#38bdf8;background:#082f49}
+  .area-item.active{box-shadow:inset 0 0 0 2px rgba(255,255,255,.8)}
   .area-item b{display:block;font-size:14px}
   .area-item span{display:block;font-size:12px;color:#94a3b8;margin-top:4px}
   .area-item .area-status{color:#e5e7eb;font-weight:800}
+  .area-item b .area-icon{display:inline-block;font-size:20px;line-height:1;vertical-align:middle;margin:0 6px 0 0}
+  .area-item.sunny{background:linear-gradient(135deg,#78350f,#d97706);border-color:#fbbf24}
+  .area-item.night{background:linear-gradient(135deg,#0f172a,#312e81);border-color:#818cf8}
+  .area-item.cloudy{background:linear-gradient(135deg,#1f2937,#64748b);border-color:#94a3b8}
+  .area-item.rain{background:linear-gradient(135deg,#172554,#1d4ed8);border-color:#60a5fa}
+  .area-item.snowy{background:linear-gradient(135deg,#082f49,#0e7490);border-color:#7dd3fc}
+  .area-item.storm{background:linear-gradient(135deg,#312e81,#581c87);border-color:#c084fc}
+  .area-item.unavailable{background:linear-gradient(135deg,#1f2937,#334155);border-color:#64748b}
   .alerts-card{border:1px solid #2a364a;border-radius:20px;padding:16px;margin-bottom:12px;background:#111827}
   .alerts-card.has-alert{border-color:#ef4444;background:linear-gradient(135deg,#450a0a,#7f1d1d)}
   .alert-item{border-top:1px solid rgba(255,255,255,.14);padding:10px 0}
   .alert-item:first-child{border-top:0}
   .alert-item b{display:block;margin-bottom:4px}
   .alert-item p{font-size:12px}
+  :root{
+    color-scheme:dark;
+    --canvas:#0b1220;
+    --surface:#111c2b;
+    --surface-raised:#162438;
+    --surface-muted:#0e1928;
+    --border:#29394d;
+    --text:#edf3f8;
+    --muted:#a9b8c8;
+    --accent:#59b6df;
+    --accent-soft:#15354b;
+    --focus:#8bd5f2;
+  }
+  body{background:var(--canvas);color:var(--text);line-height:1.5}
+  body:has(#page-home.show){display:flex;flex-direction:column;min-height:100vh}
+  body:has(#page-home.show) .wrap{display:flex;flex:1;flex-direction:column}
+  #page-home.show{display:flex;flex:1;flex-direction:column;justify-content:center}
+  header{
+    padding:42px 20px 16px;
+    background:linear-gradient(125deg,#10243b 0%,#163d5a 62%,#18526d 100%);
+    border-bottom:1px solid rgba(139,213,242,.2);
+    box-shadow:0 8px 24px rgba(0,0,0,.18);
+  }
+  header h1{font-size:clamp(22px,2.6vw,30px);font-weight:750;letter-spacing:-.025em;text-transform:none}
+  header p{font-size:13px;color:#d5e4ef}
+  .menu-toggle{background:rgba(9,20,34,.35);border-color:rgba(220,238,248,.26);transition:background .18s ease,border-color .18s ease}
+  .menu-toggle:hover,.menu-toggle[aria-expanded="true"]{background:rgba(9,20,34,.68);border-color:rgba(220,238,248,.5)}
+  .tab-menu{background:rgba(15,27,42,.97);border-color:var(--border);box-shadow:0 16px 38px rgba(0,0,0,.4);backdrop-filter:blur(12px)}
+  .tab-menu button{color:#d8e3ed;font-weight:650}
+  .tab-menu button:hover,.tab-menu button.active{background:#1b3045;color:#a8def3}
+  .wrap{max-width:1024px;padding:18px 20px 32px}
+  .page>h2{font-size:23px;font-weight:750;letter-spacing:-.02em;line-height:1.25;color:#f1f5f9}
+  .card,.alerts-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:16px;
+    box-shadow:0 8px 22px rgba(0,0,0,.12);
+  }
+  .card{padding:18px;margin-bottom:14px}
+  .card h2{font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.3;color:#f1f5f9}
+  .card h3{font-size:15px;font-weight:700}
+  .card p,.card li{line-height:1.55}
+  .alerts-card{padding:18px;margin-bottom:14px}
+  .alert-item{border-color:rgba(220,232,242,.14)}
+  .alert-item b{font-size:14px}
+  .alert-item p{color:#d0dbe6;line-height:1.5}
+  .notice{background:#172c3c;color:#e5edf4;border:1px solid #31516a;border-radius:14px}
+  .notice b{color:#b8e4f5}
+  .chip{background:#132237;border-color:#30445b;color:#dbe7f0}
+  .btn,.mini-btn,.hourly-tabs button,.line-toggle,.model-bar a{
+    border:1px solid #344a61;
+    border-radius:10px;
+    background:#182a3e;
+    color:#e7eff6;
+    font-weight:650;
+    transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease;
+  }
+  .btn{background:#217ca5;border-color:#318fb7}
+  .btn-ghost,.model-bar a{background:#182a3e;border-color:#344a61}
+  .mini-btn,.hourly-tabs button,.line-toggle,.model-bar a{padding:8px 12px}
+  .mini-btn:hover,.hourly-tabs button:hover,.line-toggle:hover,.btn-ghost:hover,.model-bar a:hover{
+    background:#213b55;border-color:#52738f;color:#f4f8fb
+  }
+  .btn:hover{background:#2b8db7;border-color:#5bb3d5}
+  .hourly-tabs button.active,.model-bar a.selected{background:#2b7fa5;border-color:#4ca6c8;color:#fff}
+  button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{
+    outline:2px solid var(--focus);
+    outline-offset:3px;
+  }
+  input[type="text"]{background:var(--surface-muted);border-color:#344a61;color:var(--text)}
+  input[type="text"]:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(89,182,223,.15)}
+  .tile,.overview-tile,.accum-tile,.readonly-tile{
+    background:var(--surface-muted);
+    border-color:var(--border);
+    border-radius:12px;
+  }
+  .tile span,.overview-tile span,.accum-tile span,.readonly-tile span{color:var(--muted)}
+  .accum-tile.highlight{background:#123149;border-color:#3e91b5}
+  .card-section{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+  .card-section h3{margin-bottom:8px}
+  .combined-snow-summary{margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+  .combined-snow-summary-label{font-size:12px;font-weight:800;color:var(--muted)}
+  .combined-snow-summary .num{font-size:46px;font-weight:900;line-height:1;color:#a8def3}
+  .combined-snow-summary p{margin-top:4px}
+  .average-summary{text-align:center}
+  .average-summary .average-total{font-size:46px;font-weight:900;line-height:1;color:var(--accent);margin:4px 0}
+  .average-summary p{margin-top:5px}
+  .storm-watch{border-color:#666a9b}
+  .storm-watch.none{border-color:var(--border)}
+  .storm-watch-details{background:transparent;border:0;border-top:1px solid var(--border);border-radius:0;padding:8px 0 0;margin:10px 0 0}
+  .storm-watch-details summary{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+  .storm-watch-details summary::before{content:"";width:7px;height:7px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg);transition:transform .18s ease;flex-shrink:0}
+  .storm-watch-details[open] summary::before{transform:rotate(135deg)}
+  .storm-watch-details p{margin-top:6px}
+  .radar-model-controls{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+  .weather-mode{border-radius:16px}
+  .weather-mode.snow{background:linear-gradient(125deg,#11354b,#1d526c);border-color:#4385a2}
+  .weather-mode.rain{background:linear-gradient(125deg,#172e4a,#24547a);border-color:#527ca0}
+  .weather-mode.sunny{background:linear-gradient(125deg,#594323,#8b672d);border-color:#a7864d}
+  .weather-mode.night{background:linear-gradient(125deg,#19253f,#33385f);border-color:#666b93}
+  .weather-mode.cloudy{background:linear-gradient(125deg,#202c3b,#35475a);border-color:#62758a}
+  .area-item{background:var(--surface-muted);border-color:var(--border);border-radius:12px;transition:border-color .18s ease,background .18s ease,transform .18s ease}
+  .area-item:hover{border-color:#5b91ad;transform:translateY(-1px)}
+  .area-item.active{box-shadow:inset 0 0 0 2px #8bd5f2}
+  .hour,.snow-hour-chart,.graph-wrap{background:var(--surface-muted);border-color:var(--border);border-radius:12px}
+  .hour.today{border-color:#4c9dc0}
+  .hour.tomorrow{border-color:#53657a}
+  .graph-wrap{padding:16px}
+  .line-toggle.off{opacity:.52}
+  .cal-day,.overview-tile,.accum-tile,.readonly-tile{border-color:var(--border)}
+  .cal-day{background:var(--surface-muted);border-radius:12px}
+  .cal-day.snow{border-color:#4a9fc3;background:#12354a}
+  .cal-day.variation{border-color:#a68749;background:#352d1b}
+  .cal-day.potential{border-color:#7771a9;background:#252640}
+  .cal-day.insufficient{border-color:#43546a;background:#111b29}
+  .cal-day.today{outline-color:#dbe8f1}
+  .day{border-color:var(--border)}
+  .scan-row{border-color:var(--border)}
+  .scan-icon{background:#24354a}
+  .progress-bar{background:#26364a;border-radius:99px}
+  .progress-fill{background:var(--accent);border-radius:99px}
+  .status-line{color:var(--muted)}
+  .status-line.loading{color:#e4bb70}
+  .status-line.done{color:#8ed2aa}
+  details{background:var(--surface-muted);border-color:var(--border);border-radius:12px}
+  details[open]{border-color:#4b86a4}
+  .model-scan-dropdown{background:var(--surface);border-color:var(--border)}
+  .footer{color:var(--muted);opacity:.85}
+  ::selection{background:#286d91;color:#fff}
+  @media(max-width:650px){
+    header{padding:48px 12px 14px}
+    .header-meta{padding-left:60px;padding-right:8px;line-height:1.4}
+    .wrap{padding:12px 12px 24px}
+    .page>h2{font-size:21px}
+    .card,.alerts-card{padding:15px;border-radius:14px}
+    .model-scan-dropdown{padding:0}
+    .model-scan-summary{padding:15px;flex-wrap:wrap}
+    .model-scan-summary h2{font-size:16px}
+    .model-scan-summary span{flex-basis:100%;text-align:left;margin-left:28px}
+    .model-scan-content{padding:0 15px 15px}
+    .weather-mode .big{font-size:56px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <div style="font-size:11px;letter-spacing:1px"><span id="headerLoc">WAUKESHA, WISCONSIN</span> &bull; <span id="headerCoords">42.97&deg;N 88.23&deg;W</span> &bull; <span id="headerTime">November 28, 2026</span></div>
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open tab menu" aria-controls="tabMenu" aria-expanded="false" onclick="toggleTabMenu()" onkeydown="if(event.key==='Escape'){closeTabMenu();}">
+    <span></span><span></span><span></span>
+  </button>
+  <div class="tab-menu" id="tabMenu" hidden>
+    <button type="button" data-page="page-home" onclick="selectTab('page-home', this)">Home</button>
+    <button type="button" data-page="page-now" onclick="selectTab('page-now', this)">Now</button>
+    <button type="button" data-page="page-hourly" onclick="selectTab('page-hourly', this)">Hourly</button>
+    <button type="button" data-page="page-tenday" onclick="selectTab('page-tenday', this)">10-Day</button>
+    <button type="button" data-page="page-models" onclick="selectTab('page-models', this)">Models</button>
+    <button type="button" data-page="page-calendar" onclick="selectTab('page-calendar', this)">Calendar</button>
+    <button type="button" data-page="page-radar" onclick="selectTab('page-radar', this)">Radar</button>
+    <button type="button" data-page="page-average" onclick="selectTab('page-average', this)">Average</button>
+  </div>
+  <div class="header-meta" style="font-size:11px;letter-spacing:1px"><span id="headerLoc">WAUKESHA, WISCONSIN</span> &bull; <span id="headerCoords">42.97&deg;N 88.23&deg;W</span> &bull; <span id="headerTime">November 28, 2026</span></div>
   <h1><span id="headerTitle">Waukesha</span> Snow Forecast</h1>
   <p><span id="updatedText">Saved forecast shown. Model scan will update in the background.</span></p>
-  <nav>
-    <button type="button" data-tab="page-home" class="active" onclick="showTab('page-home', this)"><span class="tab-label">Now</span></button>
-    <button type="button" data-tab="page-hourly" onclick="showTab('page-hourly', this)"><span class="tab-label">Hourly</span></button>
-    <button type="button" data-tab="page-tenday" onclick="showTab('page-tenday', this)"><span class="tab-label">10-Day</span></button>
-    <button type="button" data-tab="page-models" onclick="showTab('page-models', this)"><span class="tab-label">Models</span></button>
-    <button type="button" data-tab="page-timeline" onclick="showTab('page-timeline', this)"><span class="tab-label">Timeline</span></button>
-    <button type="button" data-tab="page-calendar" onclick="showTab('page-calendar', this)"><span class="tab-label">Calendar</span></button>
-    <button type="button" data-tab="page-radar" onclick="showTab('page-radar', this)"><span class="tab-label">Radar</span></button>
-    <button type="button" data-tab="page-average" onclick="showTab('page-average', this)"><span class="tab-label">Average</span></button>
-  </nav>
-  <div class="tab-loading-bar" id="tabLoadingBar"><div></div></div>
-  <div id="tabStatus" class="status-line" style="color:#cbd5e1">Now tab loaded.</div>
 </header>
 
 <div class="wrap">
 
-  <!-- NOW -->
+  <!-- HOME: LOCATION SEARCH AND SAVED AREAS -->
   <div id="page-home" class="page show">
     <div class="card">
       <h2>Location</h2>
@@ -189,60 +367,25 @@
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
         <button type="button" class="mini-btn" id="useMyLocBtn" onclick="useMyLocation(this)"><span id="useMyLocText">Use My Location</span></button>
-        <button type="button" class="mini-btn" onclick="resetLocation()">Back to Waukesha</button>
       </div>
       <div id="locSearchResults" style="margin-top:8px"></div>
       <div id="locStatus" class="status-line">Location is saved. Next time you open the page, it will use the last location you selected.</div>
-    </div>
-
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid #2a364a">
         <h2 style="margin:0">My Areas</h2>
         <button type="button" class="mini-btn" onclick="addCurrentArea()">Add Current Area</button>
       </div>
       <p style="font-size:12px;margin-top:6px">Saved locations show whether snow, rain, or fair weather is active now.</p>
-      <div class="area-grid" id="areaGrid">Loading saved areas.</div>
+      <div class="area-grid" id="areaGrid"><p>No saved areas yet.</p></div>
     </div>
+  </div>
 
-    <div class="weather-mode cloudy" id="weatherModeCard">
+  <!-- NOW -->
+  <div id="page-now" class="page">
+    <div class="card weather-mode cloudy" id="weatherModeCard">
       <span class="mode-icon" id="weatherModeIcon">☁️</span>
-      <h2 id="weatherModeTitle">Current Weather</h2>
-      <p id="weatherModeText">Checking current conditions.</p>
-    </div>
-
-    <div class="alerts-card" id="nwsAlertsCard">
-      <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
-        <div>
-          <h2 style="margin-bottom:4px">NWS Active Alerts</h2>
-          <p id="nwsAlertsSummary" style="font-size:13px">Checking official National Weather Service alerts.</p>
-        </div>
-        <button type="button" class="mini-btn" id="nwsRefreshBtn" onclick="fetchNWSAlerts(true)">Refresh</button>
-      </div>
-      <div id="nwsAlertsList" style="margin-top:10px"></div>
-    </div>
-
-    <!-- STORM POTENTIAL HIGHLIGHT - 14 DAY LOOKAHEAD -->
-    <div class="storm-highlight" id="stormHighlightBox">
-      <h2 style="margin-bottom:6px">❄️ Winter Storm Potential &bull; Next 14 Days &bull; <span class="loc-name">Waukesha</span></h2>
-      <p id="stormHighlightText" style="font-size:14px">Checking next 14 days for storm potential. This looks further ahead than the 7-day graph so a storm just outside the graph still shows up here.</p>
-      <p id="stormHighlightDetail" style="font-size:13px;color:#ddd6fe;margin-top:6px"></p>
-    </div>
-
-    <div class="card">
-      <h2>Future Weather Overview &bull; <span class="loc-name">Waukesha</span></h2>
-      <p style="font-size:13px">Graph = next 7 days. Overview / Timeline / Calendar = next 14 days for storm potential. <span id="overviewUpdated">Last updated: Saved values</span></p>
-      <div class="overview-grid">
-        <div class="overview-tile"><span>Next 48 Hours</span><b id="ov48Title">39&deg; to 52&deg; &bull; Rain late</b><p id="ov48Text">No snow expected in the next 48 hours. Temperatures above freezing.</p></div>
-        <div class="overview-tile"><span>Next 7 Days &bull; Graph Window</span><b id="ovPeriodTitle">Average 0.0 in.</b><p id="ovPeriodText">Loading 7-day totals.</p></div>
-        <div class="overview-tile"><span>Days 8 to 14 &bull; Storm Watch</span><b id="ov1214Title">Checking…</b><p id="ov1214Text">This looks beyond the 7-day graph to catch storms forming in week 2.</p></div>
-        <div class="overview-tile" style="border-style:dashed"><span>Beyond 14 Days</span><b id="ovBeyondTitle">Not sufficient data</b><p id="ovBeyondText">Forecast range ends 14 days from today. Days beyond that do not have sufficient data yet. This section will update automatically when new data becomes available.</p></div>
-      </div>
-      <p id="overviewVerdict" style="font-size:13px;font-weight:800;margin-top:10px">Assessment: Checking models.</p>
-    </div>
-
-    <div class="notice" id="alertBox"><b>Model comparison:</b> Checking. <span id="liveAlert"></span></div>
-    <div class="card">
-      <div style="font-size:12px;color:#7dd3fc;font-weight:800">CURRENT CONDITIONS &bull; <span class="loc-name">WAUKESHA</span></div>
+      <div style="font-size:12px;color:#7dd3fc;font-weight:800"><span id="currentConditionsLabel">CURRENT CONDITIONS</span> &bull; <span class="loc-name">WAUKESHA</span></div>
+      <h2 id="weatherModeTitle" style="margin:6px 55px 2px 0">Current Weather</h2>
+      <p id="weatherModeText" style="margin-bottom:8px">Checking current conditions.</p>
       <div class="big" id="curTemp">39&deg;</div>
       <div style="font-size:20px;font-weight:800"><span id="curCond">Fair</span> &bull; Feels like <span id="curFeels">34&deg;</span></div>
       <p id="curMeta">High 52&deg; &bull; Low 37&deg; &bull; Wind SW 7 mph, gusts 12 &bull; Humidity 81%</p>
@@ -261,8 +404,39 @@
       <div id="hourly48Note" class="status-line">Saved: Today 39&deg; to 52&deg;, rain late.</div>
     </div>
 
+    <div class="alerts-card" id="nwsAlertsCard">
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
+        <div>
+          <h2 id="weatherAlertsTitle" style="margin-bottom:4px">Weather Alerts</h2>
+          <p id="nwsAlertsSummary" style="font-size:13px">Checking official weather alerts for the selected location.</p>
+        </div>
+        <button type="button" class="mini-btn" id="nwsRefreshBtn" onclick="fetchWeatherAlerts(true)">Refresh</button>
+      </div>
+      <div id="nwsAlertsList" style="margin-top:10px"></div>
+    </div>
+
     <div class="card">
+      <h2>Future Weather Overview &bull; <span class="loc-name">Waukesha</span></h2>
+      <p style="font-size:13px">The 7-day graph and 14-day overview are model guidance, not an official forecast. U.S. locations also show available NWS forecast details and snowfall grid estimates in the 10-Day tab. <span id="overviewUpdated">Last updated: Saved values</span></p>
+      <div class="overview-grid">
+        <div class="overview-tile"><span>Next 48 Hours</span><b id="ov48Title">39&deg; to 52&deg; &bull; Rain late</b><p id="ov48Text">No snow expected in the next 48 hours. Temperatures above freezing.</p></div>
+        <div class="overview-tile"><span>Next 7 Days &bull; Graph Window</span><b id="ovPeriodTitle">Average 0.0 in.</b><p id="ovPeriodText">Loading 7-day totals.</p></div>
+        <div class="overview-tile storm-watch" id="stormHighlightBox"><span>Next 14 Days &bull; Storm Watch</span><b id="ov1214Title">Checking…</b><p id="ov1214Text">This looks beyond the 7-day graph to catch storms forming in week 2.</p><details class="storm-watch-details"><summary>Daily model details</summary><p id="stormHighlightDetail"></p></details></div>
+        <div class="overview-tile" style="border-style:dashed"><span>Beyond 14 Days</span><b id="ovBeyondTitle">Not sufficient data</b><p id="ovBeyondText">Forecast range ends 14 days from today. Days beyond that do not have sufficient data yet. This section will update automatically when new data becomes available.</p></div>
+      </div>
+      <p id="overviewVerdict" style="font-size:13px;font-weight:800;margin-top:10px">Assessment: Checking models.</p>
+    </div>
+
+    <div class="card accumulation-card">
+      <div class="combined-snow-summary">
+        <div class="combined-snow-summary-label">COMBINED MOST LIKELY &bull; NEXT 7 DAYS</div>
+        <div class="num" id="avgBig">—</div>
+        <p id="avgDetail" style="color:white">Loading.</p>
+        <p id="avgConfidence">Confidence: —</p>
+        <p id="avgVerdict" style="font-size:14px;font-weight:800;margin-top:8px">Assessment: Checking.</p>
+      </div>
       <h2>Total Snow Accumulation &bull; Next 7 Days &bull; <span class="loc-name">Waukesha</span></h2>
+      <p style="font-size:12px;color:#94a3b8">Open-Meteo model totals are guidance, not an official snowfall forecast. For U.S. locations, compare with the NWS snowfall estimates in the 10-Day tab.</p>
       <div class="accum-grid">
         <div class="accum-tile"><span>ECMWF &bull; 7-Day</span><b id="accumECMWF">—</b><p style="font-size:11px;color:#94a3b8" id="accumECMWFStatus">Saved</p></div>
         <div class="accum-tile"><span>GFS &bull; 7-Day</span><b id="accumGFS">—</b><p style="font-size:11px;color:#94a3b8" id="accumGFSStatus">Saved</p></div>
@@ -270,22 +444,24 @@
         <div class="accum-tile highlight"><span>Average &bull; 7-Day</span><b id="accumAvg">—</b><p style="font-size:11px;color:#94a3b8" id="accumAvgStatus">Saved</p></div>
       </div>
       <p id="accumNote" style="font-size:12px;color:#94a3b8;margin-top:8px">Without GFS: —</p>
-      <p id="accum14Note" style="font-size:12px;color:#cbd5e1;margin-top:4px">14-day storm check totals are in the Storm Potential box above and on Timeline / Calendar.</p>
+      <p id="accum14Note" style="font-size:12px;color:#cbd5e1;margin-top:4px">14-day storm check details are in Future Weather Overview and Calendar.</p>
     </div>
 
     <div class="card">
       <h2>Snow Potential by Model &bull; Next 7 Days &bull; Line Graph &bull; <span class="loc-name">Waukesha</span></h2>
-      <p style="font-size:13px">Daily snowfall by model, in inches. Graph is Today to +7 days. Storms beyond 7 days are shown in Timeline / Calendar, not here.</p>
+      <p style="font-size:13px">Daily snowfall by model, in inches. The purple Likely line is the median of the three models. Graph is Today to +7 days; later storms are shown in Calendar.</p>
       <div class="legend">
         <span><span class="line-swatch" style="background:#38bdf8"></span> ECMWF</span>
         <span><span class="line-swatch" style="background:#ef4444"></span> GFS</span>
         <span><span class="line-swatch" style="background:#facc15"></span> ICON</span>
+        <span><span class="line-swatch" style="background:#c084fc"></span> Likely (median)</span>
         <span><span class="line-swatch dashed"></span> Average</span>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button type="button" class="line-toggle" data-line="ecmwf" onclick="toggleLine('ecmwf', this)">Hide ECMWF</button>
         <button type="button" class="line-toggle" data-line="gfs" onclick="toggleLine('gfs', this)">Hide GFS</button>
         <button type="button" class="line-toggle" data-line="icon" onclick="toggleLine('icon', this)">Hide ICON</button>
+        <button type="button" class="line-toggle" data-line="likely" onclick="toggleLine('likely', this)">Hide Likely</button>
         <button type="button" class="line-toggle" data-line="avg" onclick="toggleLine('avg', this)">Hide Average</button>
       </div>
       <div class="graph-wrap">
@@ -297,11 +473,14 @@
       <details><summary>Daily Values Used in Graph</summary><p id="graphTable">Loading.</p></details>
     </div>
 
-    <div class="card">
-      <h2>Model Scan &bull; Next 7 Days for Graph + Next 14 Days for Storm Check &bull; <span class="loc-name">Waukesha</span></h2>
+    <details class="card model-scan-dropdown">
+      <summary class="model-scan-summary">
+        <h2>Model Scan &bull; Next 7 Days for Graph + Next 14 Days for Storm Check &bull; <span class="loc-name">Waukesha</span></h2>
+        <span id="scanProgressText">Not started</span>
+      </summary>
+      <div class="model-scan-content">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <button type="button" class="mini-btn" id="rescanBtn" onclick="runScanner(this)"><span id="rescanBtnText">Rescan Models</span></button>
-        <span id="scanProgressText" style="font-size:12px;color:#94a3b8">Not started</span>
       </div>
       <div id="rescanStatus" class="status-line">Press Rescan Models to check for updated model data.</div>
       <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
@@ -311,68 +490,90 @@
         <div class="scan-row"><div class="scan-icon" id="icon-icon">DE</div><div><div class="scan-status" id="status-icon">Waiting</div><div class="scan-result" id="result-icon">ICON: Waiting to scan.</div></div></div>
         <div class="scan-row"><div class="scan-icon" id="icon-current">WX</div><div><div class="scan-status" id="status-current">Waiting</div><div class="scan-result" id="result-current">Current weather: Waiting to scan.</div></div></div>
       </div>
-      <div class="avg-box">
-        <div style="font-size:12px;font-weight:800">COMBINED AVERAGE &bull; NEXT 7 DAYS</div>
-        <div class="num" id="avgBig">—</div>
-        <p id="avgDetail" style="color:white">Loading.</p>
-        <p id="avgNoGFS">Without GFS: <b>—</b></p>
-        <p id="avgConfidence" style="font-size:13px">Confidence: —</p>
-        <p id="avgVerdict" style="font-size:14px;font-weight:800;margin-top:8px">Assessment: Checking.</p>
+      <div class="notice" id="alertBox"><b>Model comparison:</b> Checking. <span id="liveAlert"></span></div>
       </div>
-    </div>
+    </details>
   </div>
 
   <!-- HOURLY - BROKEN INTO DAYS, NOTHING ELSE -->
   <div id="page-hourly" class="page">
     <h2 style="margin-bottom:4px">Hourly Forecast &bull; 48 Hours &bull; Broken Into Days &bull; <span class="loc-name">Waukesha</span></h2>
-    <p style="font-size:13px;color:#94a3b8;margin-bottom:12px" id="hourlyPageIntro">Next 48 hours only. For the next 7 days, see the graph on Now. For storm potential beyond 7 days, see Timeline / Calendar.</p>
-    <div class="card"><h2 id="hourlyDay1Title">Day 1 — Today</h2><p id="hourlyDay1Sub" style="font-size:13px">Loading.</p><div class="hourly" id="hourlyDay1"></div></div>
-    <div class="card"><h2 id="hourlyDay2Title">Day 2 — Tomorrow</h2><p id="hourlyDay2Sub" style="font-size:13px">Loading.</p><div class="hourly" id="hourlyDay2"></div></div>
-    <div class="card"><h2>Snow Hours Summary</h2><p id="hourlySnowSummary">Loading.</p><p id="hourlyLiveNote" style="font-size:12px;color:#94a3b8;margin-top:6px"></p></div>
+    <p style="font-size:13px;color:#94a3b8;margin-bottom:12px" id="hourlyPageIntro">Hourly conditions and snowfall guidance for today and tomorrow.</p>
+    <div class="card">
+      <h2>Most Likely Snowfall &bull; Next 48 Hours &bull; <span class="loc-name">Waukesha</span></h2>
+      <p id="snowLikelihoodSummary" style="font-size:14px">Comparing hourly snowfall forecasts from ECMWF, GFS, and ICON.</p>
+      <div class="hourly-tabs" id="snowHourlyGraphTabs" role="group" aria-label="Snowfall graph view">
+        <button type="button" class="active" data-snow-view="hourly" aria-pressed="true" onclick="setHourlySnowGraphMode('hourly')">Per-hour</button>
+        <button type="button" data-snow-view="cumulative" aria-pressed="false" onclick="setHourlySnowGraphMode('cumulative')">Cumulative total</button>
+      </div>
+      <div class="snow-hour-chart" id="snowHourlyChart" role="img" aria-label="Hourly snowfall forecast graph">Hourly snowfall graph will appear after the live model scan.</div>
+      <p id="snowHourlyNote" style="font-size:12px;color:#94a3b8;margin-top:8px">Bars show estimated snowfall per hour in inches. The estimate is guidance, not a guarantee or official warning.</p>
+    </div>
+    <div class="card">
+      <h3 id="hourlyDay1Title">Day 1 — Today</h3><p id="hourlyDay1Sub" style="font-size:11px;color:#94a3b8">Loading.</p><div class="hourly" id="hourlyDay1"></div>
+      <div class="card-section">
+        <h3 id="hourlyDay2Title">Day 2 — Tomorrow</h3><p id="hourlyDay2Sub" style="font-size:11px;color:#94a3b8">Loading.</p><div class="hourly" id="hourlyDay2"></div><p id="hourlyLiveNote" style="font-size:10px;color:#94a3b8;margin-top:8px"></p>
+      </div>
+    </div>
   </div>
 
   <!-- 10-DAY - DYNAMIC NEXT 10 DAYS -->
   <div id="page-tenday" class="page">
-    <h2 style="margin-bottom:12px">Daily Forecast &bull; Next 10 Days &bull; <span class="loc-name">Waukesha</span></h2>
-    <p style="font-size:13px;color:#94a3b8;margin-bottom:10px" id="tendayNote">Loading 10-day range.</p>
-    <div class="card" id="tendayList">Loading daily forecast.</div>
+    <h2 style="margin-bottom:12px">10-Day Snow Outlook &bull; <span class="loc-name">Waukesha</span></h2>
+    <div class="forecast-source" id="nwsForecastSource" style="display:none">
+      <p id="nwsForecastStatus" class="status-line">Official NWS forecast will load during the next scan.</p>
+      <a class="btn btn-ghost" id="nwsForecastLink" href="https://www.weather.gov/" target="_blank" rel="noopener">Open on weather.gov</a>
+    </div>
+    <p style="font-size:13px;color:#94a3b8;margin-bottom:10px" id="tendayNote">Loading model-based snow guidance.</p>
+    <div class="card" id="tendayList">Loading snow outlook.</div>
+    <p style="font-size:11px;color:#94a3b8;margin-top:8px">For U.S. locations, available NWS day/night conditions, temperatures, precipitation chances, and snowfall-grid estimates are included above. Elsewhere and beyond NWS coverage, forecasts remain model guidance.</p>
   </div>
 
   <!-- MODELS -->
   <div id="page-models" class="page">
-    <div class="card"><h2>Model Comparison &bull; Next 7 Days &bull; <span class="loc-name">Waukesha</span></h2><p id="stormHeadline" style="font-size:28px;font-weight:900">Checking models.</p><p id="stormSub">Loading.</p></div>
-    <div class="card"><h2>Total Snow Accumulation by Model &bull; Next 7 Days</h2><div class="accum-grid">
-      <div class="accum-tile"><span>ECMWF</span><b id="accumECMWF2">—</b></div>
-      <div class="accum-tile"><span>GFS</span><b id="accumGFS2">—</b></div>
-      <div class="accum-tile"><span>ICON</span><b id="accumICON2">—</b></div>
-      <div class="accum-tile highlight"><span>Average</span><b id="accumAvg2">—</b></div>
-    </div><p id="accumNote2" style="font-size:12px;color:#94a3b8;margin-top:8px">Without GFS: —</p></div>
+    <div class="card">
+      <h2>Model Comparison &bull; Next 7 Days &bull; <span class="loc-name">Waukesha</span></h2>
+      <p id="stormHeadline" style="font-size:28px;font-weight:900">Checking models.</p><p id="stormSub">Loading.</p>
+      <div class="card-section">
+        <h3>Total Snow Accumulation by Model &bull; Next 7 Days</h3>
+        <div class="accum-grid">
+          <div class="accum-tile"><span>ECMWF</span><b id="accumECMWF2">—</b></div>
+          <div class="accum-tile"><span>GFS</span><b id="accumGFS2">—</b></div>
+          <div class="accum-tile"><span>ICON</span><b id="accumICON2">—</b></div>
+          <div class="accum-tile highlight"><span>Average</span><b id="accumAvg2">—</b></div>
+        </div>
+        <p id="accumNote2" style="font-size:12px;color:#94a3b8;margin-top:8px">Without GFS: —</p>
+      </div>
+      <div class="card-section">
+        <h3>Results by Model</h3>
+        <ul>
+          <li id="bullet-ecmwf">ECMWF: Checking.</li>
+          <li id="bullet-gfs">GFS: Checking.</li>
+          <li id="bullet-icon">ICON: Checking.</li>
+        </ul>
+      </div>
+      <div class="card-section">
+        <h3>Interpretation</h3>
+        <p id="modelsAvgText">Loading.</p>
+        <div class="bar"><div class="fill" id="barAvg" style="width:10%"></div></div>
+        <p id="modelsVerdict">Assessment: Checking.</p>
+      </div>
+    </div>
     <div class="card"><h2>14-Day Storm Check</h2><p id="modelsStormCheck">Checking next 14 days for storm potential.</p></div>
-    <div class="card"><h2>Results by Model</h2><ul>
-      <li id="bullet-ecmwf">ECMWF: Checking.</li>
-      <li id="bullet-gfs">GFS: Checking.</li>
-      <li id="bullet-icon">ICON: Checking.</li>
-    </ul></div>
-    <div class="card"><h2>Interpretation</h2><p id="modelsAvgText">Loading.</p><div class="bar"><div class="fill" id="barAvg" style="width:10%"></div></div><p id="modelsVerdict">Assessment: Checking.</p></div>
-  </div>
-
-  <!-- TIMELINE - NOW SHOWS STORM POTENTIAL FOR 14 DAYS -->
-  <div id="page-timeline" class="page">
-    <h2 style="margin-bottom:4px">Timeline &bull; Next 14 Days &bull; Storm Potential Included &bull; <span class="loc-name">Waukesha</span></h2>
-    <p style="font-size:13px;color:#94a3b8;margin-bottom:12px" id="timelineIntro">Timeline looks 14 days ahead. Purple = storm potential, Gold = large model disagreement, Blue = snow expected. If a storm is outside the 7-day graph, it will still appear here.</p>
-    <div class="card" id="timelineList">Loading timeline. Rescan will fill this in.</div>
-    <div class="card"><h3>How to read this</h3><ul><li><b>Purple:</b> Storm potential — average &gt; 1.0 in. OR any model &gt; 2.0 in. on that day</li><li><b>Gold:</b> Models disagree a lot — spread &gt; 3.0 in.</li><li><b>Blue:</b> Snow expected, models fairly agree</li><li><b>Gray:</b> No snow expected that day</li></ul><p style="font-size:12px;color:#94a3b8">If Timeline shows “No snow” for all 14 days and the scan says Green OK, the models really dropped the storm. If the scan says Red / Unavailable, Timeline is showing saved / fallback values.</p></div>
   </div>
 
   <!-- CALENDAR - NOW SHOWS STORM POTENTIAL FOR 14 DAYS -->
   <div id="page-calendar" class="page">
-    <h2 style="margin-bottom:4px">Calendar &bull; This Month &bull; Storm Potential Included &bull; <span class="loc-name">Waukesha</span></h2>
-    <p style="font-size:14px;color:#94a3b8;margin-bottom:10px">Calendar looks 14 days ahead for storm potential. <span id="calLiveNote"></span></p>
-    <p style="font-size:13px;color:#cbd5e1;margin-bottom:10px" id="calRangeNote">Forecast range: Next 14 days from today.</p>
-    <div><span class="chip">Blue: Snow</span><span class="chip" style="background:#3a2a0a;color:#fbbf24">Gold: Large model variation</span><span class="chip" style="background:#1e1b3a;color:#a78bfa">Purple: Storm potential</span><span class="chip">Gray dashed: Not sufficient data</span></div>
+    <h2 style="margin-bottom:4px">Calendar &bull; Storm Potential Included &bull; <span class="loc-name">Waukesha</span></h2>
+    <div><span class="chip">Blue: 20%+ ensemble chance</span><span class="chip" style="background:#3a2a0a;color:#fbbf24">Gold: Large model variation</span><span class="chip" style="background:#1e1b3a;color:#a78bfa">Purple: Model storm potential</span><span class="chip">Gray dashed: Not sufficient data</span></div>
+    <div class="calendar-controls">
+      <h3 class="calendar-month-label" id="calendarMonthLabel">This Month</h3>
+      <button type="button" class="mini-btn" id="calendarMonthToggle" onclick="toggleCalendarMonth()" aria-label="Show next month">Next Month</button>
+    </div>
     <div class="cal-head"><div>SUN</div><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div></div>
     <div class="cal" id="calGrid">Loading calendar.</div>
-    <div style="margin-top:14px"><details open><summary>Next 14 Days — Details</summary><p id="calDetails">Loading. Rescan will fill this in.</p></details></div>
+    <div style="margin-top:14px"><details><summary>Next 14 Days — Details</summary><ul id="calDetails" style="margin:8px 0 0;padding-left:22px;font-size:13px;line-height:1.55"><li>Loading. Rescan will fill this in.</li></ul></details></div>
+    <p style="font-size:11px;color:#94a3b8;margin-top:8px">Blue snow chances are ensemble guidance: the equal-weighted estimate across available forecasting centers of members predicting at least 0.1 in. of local-day snowfall; it is not a calibrated probability or NWS snow probability. Purple storm potential is based on model totals. For U.S. dates with NWS snowfall-grid data, the amount shown is the official NWS grid estimate; otherwise it uses Open-Meteo's automatically selected highest-resolution applicable model where available, then falls back to the ECMWF/GFS/ICON median. These separate sources can disagree, and NWS snowfall coverage is shorter than this 14-day calendar. <span id="snowChanceStatus">Ensemble data is waiting to load.</span></p>
   </div>
 
   <!-- RADAR -->
@@ -388,20 +589,21 @@
         <div class="accum-tile highlight"><span>Average &bull; Total</span><b id="radarAccumAvg">—</b><p style="font-size:11px;color:#94a3b8" id="radarAccumAvgStatus">Saved</p></div>
       </div>
       <p id="radarAccumNote" style="font-size:12px;color:#94a3b8;margin-top:8px">Without GFS: — &bull; Selected model: <b id="selectedModelLabel">ECMWF</b> &bull; Selected model total: <b id="selectedModelTotal">—</b></p>
-    </div>
-    <div class="card"><h3>Select a Model</h3>
-      <div class="model-bar" id="radarModelBar">
-        <a href="#" target="radarFrame" data-model="ECMWF" data-total-key="ecmwf" data-product="ecmwf" data-overlay="rain">ECMWF</a>
-        <a href="#" target="radarFrame" data-model="GFS" data-total-key="gfs" data-product="gfs" data-overlay="rain">GFS</a>
-        <a href="#" target="radarFrame" data-model="HRRR" data-total-key="hrrr" data-product="hrrr" data-overlay="rain">HRRR</a>
-        <a href="#" target="radarFrame" data-model="ICON" data-total-key="icon" data-product="iconEu" data-overlay="rain">ICON</a>
-        <a href="#" target="radarFrame" data-model="NAM" data-total-key="nam" data-product="nam" data-overlay="rain">NAM</a>
-        <a href="#" target="radarFrame" data-model="UKMO" data-total-key="ukmo" data-product="ukv" data-overlay="rain">UKMO</a>
-        <a href="#" target="radarFrame" data-model="Snow - ECMWF" data-total-key="ecmwf" data-product="ecmwf" data-overlay="snow">Snow &mdash; ECMWF</a>
-        <a href="#" target="radarFrame" data-model="Snow - GFS" data-total-key="gfs" data-product="gfs" data-overlay="snow">Snow &mdash; GFS</a>
+      <div class="radar-model-controls">
+        <h3>Select a Model</h3>
+        <div class="model-bar" id="radarModelBar">
+          <a href="#" target="radarFrame" data-model="ECMWF" data-total-key="ecmwf" data-product="ecmwf" data-overlay="rain">ECMWF</a>
+          <a href="#" target="radarFrame" data-model="GFS" data-total-key="gfs" data-product="gfs" data-overlay="rain">GFS</a>
+          <a href="#" target="radarFrame" data-model="HRRR" data-total-key="hrrr" data-product="hrrr" data-overlay="rain">HRRR</a>
+          <a href="#" target="radarFrame" data-model="ICON" data-total-key="icon" data-product="iconEu" data-overlay="rain">ICON</a>
+          <a href="#" target="radarFrame" data-model="NAM" data-total-key="nam" data-product="nam" data-overlay="rain">NAM</a>
+          <a href="#" target="radarFrame" data-model="UKMO" data-total-key="ukmo" data-product="ukv" data-overlay="rain">UKMO</a>
+          <a href="#" target="radarFrame" data-model="Snow - ECMWF" data-total-key="ecmwf" data-product="ecmwf" data-overlay="snow">Snow &mdash; ECMWF</a>
+          <a href="#" target="radarFrame" data-model="Snow - GFS" data-total-key="gfs" data-product="gfs" data-overlay="snow">Snow &mdash; GFS</a>
+        </div>
+        <button type="button" class="mini-btn" id="loadRadarBtn" onclick="loadRadar(this)"><span id="loadRadarBtnText">Load ECMWF Radar Map</span></button>
+        <div id="radarStatus" class="status-line">Map not yet loaded.</div>
       </div>
-      <button type="button" class="mini-btn" id="loadRadarBtn" onclick="loadRadar(this)"><span id="loadRadarBtnText">Load ECMWF Radar Map</span></button>
-      <div id="radarStatus" class="status-line">Map not yet loaded.</div>
     </div>
     <div class="radar-box" id="radarBox">
       <div id="radarPlaceholder" style="padding:40px 20px;text-align:center;color:#94a3b8">
@@ -430,13 +632,13 @@
         <button type="button" class="mini-btn" id="resetLiveBtn" onclick="resetToLive(this)"><span id="resetLiveText">Reset to Live Values</span></button>
       </div>
       <div id="recalcStatus" class="status-line">Live values shown. Scanner will update these values.</div>
-    </div>
-    <div class="card" style="text-align:center;background:linear-gradient(135deg,#0b2a5a,#0ea5e9)">
-      <div style="font-size:12px;font-weight:800">AVERAGE &bull; TOTAL SNOW ACCUMULATION &bull; NEXT 7 DAYS</div>
-      <div id="out" style="font-size:52px;font-weight:900">—</div>
-      <p id="det" style="color:white">Loading.</p>
-      <p>Without GFS: <b id="nog">—</b></p>
-      <p id="conf">Confidence: —</p>
+      <div class="card-section average-summary">
+        <div style="font-size:12px;font-weight:800">AVERAGE &bull; TOTAL SNOW ACCUMULATION &bull; NEXT 7 DAYS</div>
+        <div class="average-total" id="out">—</div>
+        <p id="det">Loading.</p>
+        <p>Without GFS: <b id="nog">—</b></p>
+        <p id="conf">Confidence: —</p>
+      </div>
     </div>
     <div class="card">
       <h2>Snow Potential by Model &bull; Next 7 Days &bull; Line Graph &bull; <span class="loc-name">Waukesha</span></h2>
@@ -444,12 +646,14 @@
         <span><span class="line-swatch" style="background:#38bdf8"></span> ECMWF</span>
         <span><span class="line-swatch" style="background:#ef4444"></span> GFS</span>
         <span><span class="line-swatch" style="background:#facc15"></span> ICON</span>
+        <span><span class="line-swatch" style="background:#c084fc"></span> Likely (median)</span>
         <span><span class="line-swatch dashed"></span> Average</span>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button type="button" class="line-toggle" data-line="ecmwf" onclick="toggleLine('ecmwf', this)">Hide ECMWF</button>
         <button type="button" class="line-toggle" data-line="gfs" onclick="toggleLine('gfs', this)">Hide GFS</button>
         <button type="button" class="line-toggle" data-line="icon" onclick="toggleLine('icon', this)">Hide ICON</button>
+        <button type="button" class="line-toggle" data-line="likely" onclick="toggleLine('likely', this)">Hide Likely</button>
         <button type="button" class="line-toggle" data-line="avg" onclick="toggleLine('avg', this)">Hide Average</button>
       </div>
       <div class="graph-wrap">
@@ -458,11 +662,15 @@
       </div>
       <p id="graphSummaryAvg" style="font-size:13px;margin-top:8px">Same totals as Now page.</p>
       <details><summary>Daily Values</summary><p id="graphTableAvg">Loading.</p></details>
+      <div class="card-section">
+        <h3>Interpretation</h3>
+        <ul><li>Under 1 in.: Flurries only</li><li>1 to 3 in.: Light snow</li><li>3 to 6 in.: Plowable snow</li><li>Over 6 in.: Major event, models in agreement</li></ul>
+        <p id="avgInterpretation">Current assessment: Checking.</p>
+      </div>
     </div>
-    <div class="card"><h3>Interpretation</h3><ul><li>Under 1 in.: Flurries only</li><li>1 to 3 in.: Light snow</li><li>3 to 6 in.: Plowable snow</li><li>Over 6 in.: Major event, models in agreement</li></ul><p id="avgInterpretation">Current assessment: Checking.</p></div>
   </div>
 
-  <div class="footer"><span class="loc-name">Waukesha</span> Snow Forecast &bull; Data: Open-Meteo (ECMWF, GFS, ICON), Windy, NWS Milwaukee &bull; This is not an official forecast. For official warnings, refer to weather.gov / NWS Milwaukee.</div>
+  <div class="footer"><span class="loc-name">Waukesha</span> Snow Forecast &bull; Data: Open-Meteo model guidance and ensemble forecasts, NWS forecasts and alerts for U.S. locations, Windy, <span id="forecastAuthorityName">forecast authority lookup pending</span> &bull; This is a hybrid forecast app, not an official weather service. For official forecasts and warnings, check <a id="officialForecastLink" href="https://www.weather.gov/" target="_blank" rel="noopener">the official weather service for this location</a>.</div>
 </div>
 
 <script>
@@ -473,7 +681,7 @@ function addDays(d,n){ var x=new Date(d); x.setDate(x.getDate()+n); return x; }
 function fmtDay(d){ return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); }
 function fmtShort(d){ return d.toLocaleDateString('en-US',{month:'short',day:'numeric'}); }
 function getGraphRange(){ var s=startOfToday(); return {start:s, end:addDays(s,7)}; } // 8 points: today to +7
-function getStormRange(){ var s=startOfToday(); return {start:s, end:addDays(s,14)}; } // 15 points for Timeline/Calendar
+function getStormRange(){ var s=startOfToday(); return {start:s, end:addDays(s,14)}; } // 15 points for Calendar
 function getGraphDates(){ var r=getGraphRange(); var arr=[]; for(var i=0;i<=7;i++) arr.push(addDays(r.start,i)); return arr; }
 function getStormDates(){ var r=getStormRange(); var arr=[]; for(var i=0;i<=14;i++) arr.push(addDays(r.start,i)); return arr; }
 
@@ -482,13 +690,28 @@ function getStormDates(){ var r=getStormRange(); var arr=[]; for(var i=0;i<=14;i
 // stormData: same but for 14-day window
 var graphData = {};
 var stormData = {};
+var bestMatchSnowData = {};
+var bestMatchSnowStatus = 'pending';
+var bestMatchSnowError = '';
+var ensembleSnowData = {};
+var ensembleSnowStatus = 'pending';
+var ensembleSnowError = '';
+var calendarMonthOffset=0;
 var state = {euro:0, gfs:0, icon:0}; // 7-day totals
 var state14 = {euro:0, gfs:0, icon:0}; // 14-day totals
 var hourlyData = [];
+var nwsHourlyData=[];
 var hourlyFilter = 'all';
-var hiddenLines = {ecmwf:false, gfs:false, icon:false, avg:false};
+var nwsForecastData=null;
+var nwsForecastStatus='pending';
+var nwsForecastError='';
+var nwsForecastRequest=0;
+var hourlySnowRequest=0;
+var hourlySnowStatus='pending';
+var hourlySnowGraphMode='hourly';
+var hiddenLines = {ecmwf:false, gfs:false, icon:false, avg:false, likely:false};
 var overviewDataStatus = 'saved';
-var currentLoc = {name:'Waukesha', state:'Wisconsin', lat:42.97, lon:-88.23, key:'waukesha'};
+var currentLoc = {name:'Waukesha', state:'Wisconsin', country:'United States', country_code:'US', lat:42.97, lon:-88.23, key:'waukesha'};
 var radarLoaded=false; var selectedModelKey='ecmwf'; var selectedProduct='ecmwf'; var selectedOverlay='rain';
 
 function initEmptyData(){
@@ -498,7 +721,14 @@ function initEmptyData(){
 }
 initEmptyData();
 
-function cmToIn(cm){ return (cm||0)/2.54; } // Open-Meteo snowfall_sum is in CM
+function cmToIn(cm){ return (cm||0)/2.54; } // Model snowfall requests without precipitation_unit return CM.
+function snowfallToInches(value,unit){
+  if(typeof value!=='number'||!Number.isFinite(value)) return null;
+  if(unit==='inch') return value;
+  if(unit==='cm') return cmToIn(value);
+  if(unit==='mm') return value/25.4;
+  return null;
+}
 
 // ---------- STORM POTENTIAL LOGIC ----------
 function dayStats(d){
@@ -511,6 +741,104 @@ function dayStats(d){
   var isSnow = avg>=0.2 || mx>=0.5;
   return {avg:avg, max:mx, min:mn, spread:spread, isStorm:isStorm, isVariation:isVariation, isSnow:isSnow};
 }
+var ensembleSnowModels=[
+  {id:'ecmwf_ifs025_ensemble',label:'ECMWF IFS',family:'ECMWF'},
+  {id:'ecmwf_aifs025_ensemble',label:'ECMWF AIFS',family:'ECMWF'},
+  {id:'ncep_gefs_seamless',label:'GFS GEFS',family:'NOAA/NCEP'},
+  {id:'dwd_icon_seamless_eps',label:'DWD ICON EPS',family:'DWD'},
+  {id:'gem_global_ensemble',label:'Environment Canada GEM',family:'Environment Canada'},
+  {id:'ukmo_global_ensemble_20km',label:'UK Met Office',family:'UK Met Office'},
+  {id:'google_weathernext2_ensemble',label:'Google WeatherNext 2',family:'Google'}
+];
+function parseEnsembleSnowData(response){
+  var daily=response&&response.daily;
+  if(!daily||!Array.isArray(daily.time)) throw new Error('Ensemble response did not contain daily dates.');
+  var keys=Object.keys(daily);
+  var modelFields=ensembleSnowModels.map(function(model){
+    var base='snowfall_sum_'+model.id;
+    var memberKeys=keys.filter(function(key){
+      return key===base||(key.indexOf('snowfall_sum_member')===0&&key.slice(-(model.id.length+1))==='_'+model.id);
+    });
+    return {model:model,keys:memberKeys};
+  }).filter(function(entry){return entry.keys.length>0;});
+  if(modelFields.length===0) throw new Error('Ensemble response contained no supported model members.');
+  var result={};
+  daily.time.forEach(function(date,index){
+    var estimates=[];
+    modelFields.forEach(function(entry){
+      var amounts=entry.keys.map(function(key){return daily[key][index];})
+        .filter(function(amount){return typeof amount==='number'&&Number.isFinite(amount);});
+      if(amounts.length===0) return;
+      var snowMembers=amounts.filter(function(amount){return amount>=0.254;}).length;
+      estimates.push({
+        label:entry.model.label,
+        family:entry.model.family,
+        percent:snowMembers/amounts.length*100,
+        members:amounts.length
+      });
+    });
+    if(estimates.length>0){
+      var familyTotals={};
+      estimates.forEach(function(item){
+        if(!familyTotals[item.family]) familyTotals[item.family]={percent:0,models:0};
+        familyTotals[item.family].percent+=item.percent;
+        familyTotals[item.family].models++;
+      });
+      var families=Object.keys(familyTotals).map(function(family){
+        return {label:family,percent:familyTotals[family].percent/familyTotals[family].models};
+      });
+      result[date]={
+        percent:Math.round(families.reduce(function(sum,item){return sum+item.percent;},0)/families.length),
+        modelCount:estimates.length,
+        familyCount:families.length,
+        memberCount:estimates.reduce(function(sum,item){return sum+item.members;},0),
+        modelEstimates:estimates,
+        familyEstimates:families
+      };
+    }
+  });
+  if(Object.keys(result).length===0) throw new Error('No ensemble members had valid snowfall data.');
+  return result;
+}
+function snowChanceLabel(chance){
+  if(!chance) return ensembleSnowStatus==='loading'||ensembleSnowStatus==='pending'?'Chance loading':'Chance unavailable';
+  if(chance.percent===0) return 'No ensemble signal';
+  if(chance.percent<20) return 'Very low chance';
+  if(chance.percent<40) return 'Low snow chance';
+  if(chance.percent<60) return 'Possible snow';
+  if(chance.percent<80) return 'Snow likely';
+  return 'Snow very likely';
+}
+function snowChanceDetails(chance){
+  return chance.modelEstimates.map(function(item){
+    return item.label+' '+Math.round(item.percent)+'% (n='+item.members+')';
+  }).join(', ');
+}
+function updateSnowChanceStatus(){
+  var status=document.getElementById('snowChanceStatus'); if(!status) return;
+  if(ensembleSnowStatus==='loading'||ensembleSnowStatus==='pending') status.textContent='Ensemble forecast loading.';
+  else if(ensembleSnowStatus==='failed') status.textContent='Ensemble forecast unavailable: '+ensembleSnowError+' No percentage is shown where data is missing.';
+  else status.textContent='Latest ensemble forecast loaded; a missing date is shown as unavailable, not 0%.';
+}
+async function scanEnsembleSnowChance(lat,lon){
+  ensembleSnowStatus='loading';
+  ensembleSnowError='';
+  updateSnowChanceStatus();
+  var url='https://ensemble-api.open-meteo.com/v1/ensemble?latitude='+lat+'&longitude='+lon+'&daily=snowfall_sum&models=ecmwf_ifs025_ensemble,ecmwf_aifs025_ensemble,gfs_seamless,dwd_icon_seamless_eps,gem_global_ensemble,ukmo_global_ensemble_20km,google_weathernext2_ensemble&forecast_days=15&timezone=auto';
+  try{
+    var response=await fetchTimeout(url,15000);
+    if(response.error) throw new Error(response.reason||'Ensemble service returned an error.');
+    ensembleSnowData=parseEnsembleSnowData(response);
+    ensembleSnowStatus='ready';
+  }catch(error){
+    ensembleSnowData={};
+    ensembleSnowStatus='failed';
+    ensembleSnowError=error&&error.message?error.message:'Unknown request error.';
+  }
+  updateSnowChanceStatus();
+  renderCalendar();
+  renderTenday();
+}
 function updateStormHighlight(){
   var dates=getStormDates();
   var best=null, bestAvg=0;
@@ -522,52 +850,51 @@ function updateStormHighlight(){
     if(st.avg>bestAvg){ bestAvg=st.avg; best={date:d, stats:st, data:sd}; }
   });
   var box=document.getElementById('stormHighlightBox');
-  var txt=document.getElementById('stormHighlightText');
+  var title=document.getElementById('ov1214Title');
+  var summary=document.getElementById('ov1214Text');
   var det=document.getElementById('stormHighlightDetail');
-  if(!txt) return;
+  if(!title||!summary) return;
   if(stormDays.length===0){
     if(box) box.classList.add('none');
-    txt.textContent='No winter storm potential in the next 14 days for '+currentLoc.name+'. No day averages over 1.0 in. and no single model over 2.0 in. on any day.';
+    title.textContent='No storm potential';
+    summary.textContent='No day in days 8–14 averages over 1.0 in. or has a model over 2.0 in. for '+currentLoc.name+'.';
     if(det) det.textContent='Highest day in next 14 days: '+(best? fmtDay(best.date)+' — Avg '+best.stats.avg.toFixed(1)+' in. (ECMWF '+best.data.ecmwf.toFixed(1)+', GFS '+best.data.gfs.toFixed(1)+', ICON '+best.data.icon.toFixed(1)+')' : '—')+' • Status: '+overviewDataStatus;
   } else {
     if(box) box.classList.remove('none');
     var first=stormDays[0];
-    txt.textContent='Winter Storm Potential: '+fmtDay(first.date)+' — Average '+first.stats.avg.toFixed(1)+' in. '+(stormDays.length>1?' Plus '+(stormDays.length-1)+' more potential day(s) in the next 14 days.':'');
+    title.textContent='Storm potential: '+fmtShort(first.date);
+    summary.textContent=stormDays.map(function(s){return fmtShort(s.date)+' avg '+s.stats.avg.toFixed(1)+' in.';}).join(' • ');
     if(det) det.textContent=stormDays.map(function(s){ return fmtDay(s.date)+': Avg '+s.stats.avg.toFixed(1)+' in. (ECMWF '+s.data.ecmwf.toFixed(1)+', GFS '+s.data.gfs.toFixed(1)+', ICON '+s.data.icon.toFixed(1)+')'+(s.stats.isVariation?' — Models disagree, spread '+s.stats.spread.toFixed(1)+' in.':''); }).join(' • ');
   }
   // Models page storm check
   var mc=document.getElementById('modelsStormCheck');
   if(mc) mc.textContent = stormDays.length===0 ? 'No storm potential in next 14 days. Highest day: '+(best? fmtDay(best.date)+' avg '+best.stats.avg.toFixed(1)+' in.':'—') : 'Storm potential on '+stormDays.map(function(s){return fmtDay(s.date)+' (avg '+s.stats.avg.toFixed(1)+' in.)';}).join(', ');
-  // Overview second row
-  var o14=document.getElementById('ov1214Title');
-  var o14t=document.getElementById('ov1214Text');
-  if(o14) o14.textContent = stormDays.length===0 ? 'No storm potential' : 'Storm potential: '+fmtShort(stormDays[0].date);
-  if(o14t) o14t.textContent = stormDays.length===0 ? 'No day in days 8-14 averages over 1.0 in. or has a model over 2.0 in. for '+currentLoc.name+'.' : stormDays.map(function(s){return fmtShort(s.date)+' avg '+s.stats.avg.toFixed(1)+' in.';}).join(' • ');
 }
 
-// ---------- TIMELINE + CALENDAR - 14 DAY STORM POTENTIAL ----------
-function renderTimeline(){
-  var el=document.getElementById('timelineList'); if(!el) return;
-  var dates=getStormDates();
-  var html='';
-  dates.forEach(function(d){
-    var key=isoDate(d); var sd=stormData[key]||{ecmwf:0,gfs:0,icon:0};
-    var st=dayStats(sd);
-    var cls=''; var label='No snow expected'; var desc='No snow expected for '+currentLoc.name+' on this day based on current models.';
-    if(st.isStorm){ cls='potential'; label='STORM POTENTIAL'; desc='Average '+st.avg.toFixed(1)+' in. ECMWF '+sd.ecmwf.toFixed(1)+' in. GFS '+sd.gfs.toFixed(1)+' in. ICON '+sd.icon.toFixed(1)+' in. '+(st.isVariation?'Models disagree — spread '+st.spread.toFixed(1)+' in. Check again as this gets closer.':'Models are fairly close.'); }
-    else if(st.isVariation){ cls='variation'; label='LARGE MODEL VARIATION'; desc='Average '+st.avg.toFixed(1)+' in. but spread '+st.spread.toFixed(1)+' in. ECMWF '+sd.ecmwf.toFixed(1)+', GFS '+sd.gfs.toFixed(1)+', ICON '+sd.icon.toFixed(1)+'. Low confidence.'; }
-    else if(st.isSnow){ cls=''; label='SNOW EXPECTED'; desc='Average '+st.avg.toFixed(1)+' in. ECMWF '+sd.ecmwf.toFixed(1)+', GFS '+sd.gfs.toFixed(1)+', ICON '+sd.icon.toFixed(1)+'.'; }
-    html+='<div class="timeline-item '+cls+'"><b>'+fmtDay(d)+' — '+label+'</b><p>'+desc+'</p></div>';
-  });
-  el.innerHTML=html;
-  var intro=document.getElementById('timelineIntro');
-  if(intro) intro.textContent='Timeline for '+fmtShort(getStormRange().start)+' to '+fmtShort(getStormRange().end)+'. Purple = storm potential, Gold = large model disagreement, Blue = snow expected. If a storm is outside the 7-day graph, it will still appear here.';
+// ---------- CALENDAR - 14 DAY STORM POTENTIAL ----------
+function toggleCalendarMonth(){
+  calendarMonthOffset=calendarMonthOffset===0?1:0;
+  renderCalendar();
+}
+function calendarSnowAmount(dateKey,day){
+  var official=(currentLoc.country_code||'').toUpperCase()==='US'&&nwsForecastStatus==='ready'&&nwsForecastData&&nwsForecastData.snow[dateKey];
+  if(official&&official.available) return {amount:official.amount,source:'NWS'};
+  if(Number.isFinite(bestMatchSnowData[dateKey])) return {amount:bestMatchSnowData[dateKey],source:'bestMatch'};
+  return {amount:median([day.ecmwf,day.gfs,day.icon]),source:'models'};
 }
 function renderCalendar(){
   var grid=document.getElementById('calGrid'); if(!grid) return;
   var today=startOfToday();
-  var year=today.getFullYear(), month=today.getMonth();
-  // Build current month view
+  var displayMonth=new Date(today.getFullYear(),today.getMonth()+calendarMonthOffset,1);
+  var year=displayMonth.getFullYear(), month=displayMonth.getMonth();
+  var monthName=displayMonth.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  var monthLabel=document.getElementById('calendarMonthLabel');
+  if(monthLabel) monthLabel.textContent=monthName;
+  var monthToggle=document.getElementById('calendarMonthToggle');
+  if(monthToggle){
+    monthToggle.textContent=calendarMonthOffset===0?'Next Month':'This Month';
+    monthToggle.setAttribute('aria-label',calendarMonthOffset===0?'Show next month':'Show current month');
+  }
   var first=new Date(year,month,1);
   var startDay=first.getDay();
   var daysInMonth=new Date(year,month+1,0).getDate();
@@ -577,49 +904,198 @@ function renderCalendar(){
   for(var d=1;d<=daysInMonth;d++){
     var dateObj=new Date(year,month,d); dateObj.setHours(0,0,0,0);
     var key=isoDate(dateObj);
+    var isToday=key===isoDate(today);
     var isIn14 = dateObj>=today && dateObj<=cutoff;
-    var cls=''; var label=''; var amt=''; var dotColor='#334155';
+    var cls=''; var label=''; var amt=''; var chance=''; var chanceTitle=''; var dotColor='#334155';
     if(!isIn14){
       if(dateObj<today){ cls=''; label='Past'; dotColor='#334155'; }
       else { cls='insufficient'; label='Not sufficient data'; dotColor='#475569'; }
     } else {
       var sd=stormData[key]||{ecmwf:0,gfs:0,icon:0};
       var st=dayStats(sd);
-      if(st.isStorm){ cls='potential'; label='Storm potential'; amt=st.avg.toFixed(1)+' in. avg'; dotColor='#a78bfa'; }
-      else if(st.isVariation){ cls='variation'; label='Large variation'; amt=st.avg.toFixed(1)+' in. avg'; dotColor='#fbbf24'; }
-      else if(st.isSnow){ cls='snow'; label='Snow expected'; amt=st.avg.toFixed(1)+' in. avg'; dotColor='#00a8e8'; }
-      else { cls=''; label='No snow'; dotColor='#334155'; }
+      var likely=median([sd.ecmwf,sd.gfs,sd.icon]);
+      var snowAmount=calendarSnowAmount(key,sd);
+      var snowChance=ensembleSnowData[key]||null;
+      chance=snowChance?snowChance.percent+'%':'—';
+      chanceTitle=snowChance?'Equal-weight ensemble estimate across '+snowChance.familyCount+' centers; '+snowChance.modelCount+' ensembles, '+snowChance.memberCount+' members. '+snowChanceDetails(snowChance):snowChanceLabel(null);
+      var amountSource=snowAmount.source==='NWS'?'NWS':snowAmount.source==='bestMatch'?'Best available':'Model median';
+      if(st.isStorm){ cls='potential'; label='Model storm potential'; amt=amountSource+' '+snowAmount.amount.toFixed(1)+' in.'; dotColor='#a78bfa'; }
+      else if(st.isVariation){ cls='variation'; label='Large model variation'; amt=amountSource+' '+snowAmount.amount.toFixed(1)+' in.'; dotColor='#fbbf24'; }
+      else {
+        label=snowAmount.source==='NWS'&&snowAmount.amount>0&&(!snowChance||snowChance.percent===0)?'NWS snow forecast':snowChanceLabel(snowChance);
+        if(st.isSnow||(snowChance&&snowChance.percent>=20)||(snowAmount.source!=='models'&&snowAmount.amount>0)) amt=amountSource+' '+snowAmount.amount.toFixed(1)+' in.';
+        if(snowChance&&snowChance.percent>=20){ cls='snow'; dotColor='#00a8e8'; }
+      }
     }
-    html+='<div class="cal-day '+cls+'"><span class="num">'+d+'</span>'+(amt?'<span class="amt">'+amt+'</span>':'')+'<span class="label">'+label+'</span><span class="dot" style="background:'+dotColor+'"></span></div>';
+    html+='<div class="cal-day '+cls+(isToday?' today':'')+'"><span class="num">'+d+'</span>'+(isToday?'<span class="today-label">Today</span>':'')+(amt?'<span class="amt">'+amt+'</span>':'')+(chance?'<span class="chance" title="'+chanceTitle+'">'+chance+'</span>':'')+'<span class="label">'+label+'</span><span class="dot" style="background:'+dotColor+'"></span></div>';
   }
   grid.innerHTML=html;
-  var note=document.getElementById('calRangeNote'); if(note) note.textContent='Calendar shows '+fmtShort(today)+' to '+fmtShort(cutoff)+' for storm potential. Days beyond '+fmtShort(cutoff)+' are marked Not sufficient data and will update as the window moves forward.';
   var det=document.getElementById('calDetails'); if(det){
-    var parts=[];
+    det.textContent='';
     getStormDates().forEach(function(dd){
       var k=isoDate(dd); var sd=stormData[k]||{ecmwf:0,gfs:0,icon:0}; var st=dayStats(sd);
-      parts.push(fmtShort(dd)+': Avg '+st.avg.toFixed(1)+' in. (ECMWF '+sd.ecmwf.toFixed(1)+', GFS '+sd.gfs.toFixed(1)+', ICON '+sd.icon.toFixed(1)+')'+(st.isStorm?' — STORM POTENTIAL':''));
+      var likely=median([sd.ecmwf,sd.gfs,sd.icon]);
+      var snowAmount=calendarSnowAmount(k,sd);
+      var snowChance=ensembleSnowData[k]||null;
+      var item=document.createElement('li');
+      var amountDetail=snowAmount.source==='NWS'?' NWS snowfall estimate '+snowAmount.amount.toFixed(1)+' in.':snowAmount.source==='bestMatch'?' Open-Meteo best-available estimate '+snowAmount.amount.toFixed(1)+' in.':' Model median '+likely.toFixed(1)+' in.';
+      item.textContent=fmtShort(dd)+': '+(snowChance?'Snow chance '+snowChance.percent+'% ('+snowChance.familyCount+' centers, '+snowChance.modelCount+' ensembles, '+snowChance.memberCount+' members: '+snowChanceDetails(snowChance)+').':'Snow chance unavailable.')+amountDetail+' (ECMWF '+sd.ecmwf.toFixed(1)+', GFS '+sd.gfs.toFixed(1)+', ICON '+sd.icon.toFixed(1)+')'+(st.isStorm?' — MODEL STORM POTENTIAL':'')+(st.isVariation?' — LARGE MODEL VARIATION':'');
+      det.appendChild(item);
     });
-    det.textContent=parts.join(' • ');
   }
-  var cn=document.getElementById('calLiveNote'); if(cn) cn.textContent='Status: '+overviewDataStatus+'. Rescan to update.';
 }
 function renderTenday(){
   var list=document.getElementById('tendayList'); if(!list) return;
   var dates=getStormDates().slice(0,10);
+  var isUS=(currentLoc.country_code||'').toUpperCase()==='US';
+  var nwsByDate={};
+  if(isUS&&nwsForecastStatus==='ready'&&nwsForecastData){
+    nwsForecastData.periods.forEach(function(period){
+      var periodDate=new Date(period.startTime);
+      if(!Number.isFinite(periodDate.getTime())) return;
+      var dateKey=nwsDateKey(periodDate,nwsForecastData.timeZone);
+      var temperature=Number.isFinite(period.temperature)?(period.temperatureUnit==='C'?period.temperature*9/5+32:period.temperature):null;
+      var probability=period.probabilityOfPrecipitation&&Number.isFinite(period.probabilityOfPrecipitation.value)?period.probabilityOfPrecipitation.value:null;
+      var detail=(period.isDaytime?'Day':'Night')+': '+(period.shortForecast||'Conditions unavailable');
+      if(Number.isFinite(temperature)) detail+=' · '+Math.round(temperature)+'°F';
+      if(Number.isFinite(probability)) detail+=' · '+probability+'% precip';
+      if(!nwsByDate[dateKey]) nwsByDate[dateKey]=[];
+      nwsByDate[dateKey].push(detail);
+    });
+  }
   var html='';
   dates.forEach(function(d){
     var key=isoDate(d); var sd=stormData[key]||{ecmwf:0,gfs:0,icon:0}; var st=dayStats(sd);
-    var label=st.isStorm?'STORM POTENTIAL': st.isVariation?'Large variation': st.isSnow?'Snow expected':'No snow';
-    html+='<div class="day"><b>'+fmtDay(d)+'</b><span>'+label+'</span><span>—</span><span>—</span><span class="snow">'+st.avg.toFixed(1)+' in. avg</span></div>';
+    var chance=ensembleSnowData[key]||null;
+    var amount=calendarSnowAmount(key,sd);
+    var label=st.isStorm?'MODEL STORM POTENTIAL': st.isVariation?'Large variation':snowChanceLabel(chance);
+    var source=amount.source==='NWS'?'NWS':amount.source==='bestMatch'?'Best available model':'Model median';
+    var official='';
+    if(nwsByDate[key]&&nwsByDate[key].length) official='<div class="day-official"><b>Official NWS</b> · '+nwsByDate[key].map(escapeHTML).join(' · ')+'</div>';
+    else if(isUS&&nwsForecastStatus==='ready') official='<div class="day-official">Official NWS forecast not available for this date.</div>';
+    html+='<div class="day"><b>'+fmtDay(d)+'</b><div class="day-details"><div class="day-label">'+escapeHTML(label)+'</div>'+official+'</div><span class="snow day-amount">'+source+' snowfall '+amount.amount.toFixed(1)+' in.</span></div>';
   });
   list.innerHTML=html;
-  var note=document.getElementById('tendayNote'); if(note) note.textContent='Next 10 days: '+fmtShort(dates[0])+' to '+fmtShort(dates[dates.length-1])+' for '+currentLoc.name+'.';
+  var sourceNote=bestMatchSnowStatus==='ready'?"Daily amounts use Open-Meteo's automatically selected highest-resolution applicable model where NWS data is unavailable.":bestMatchSnowStatus==='error'?'Auto-selected daily snowfall data is unavailable; the 3-model median is shown where no NWS amount is available. '+bestMatchSnowError:'Daily snowfall source will be identified after the scan.';
+  if(isUS&&nwsForecastStatus==='ready') sourceNote+=' Official NWS day/night forecasts and precipitation chances appear where available.';
+  else if(isUS&&nwsForecastStatus==='error') sourceNote+=' NWS forecast unavailable: '+nwsForecastError+'.';
+  else if(!isUS) sourceNote+=' NWS official forecast data is unavailable for this location; conditions remain model guidance.';
+  var note=document.getElementById('tendayNote'); if(note) note.textContent='Snow outlook for '+currentLoc.name+': '+fmtShort(dates[0])+' to '+fmtShort(dates[dates.length-1])+'. '+sourceNote;
 }
 
 // ---------- LOCATION ----------
 function loadSavedLoc(){ try{ var s=localStorage.getItem('snowLoc'); if(s){ var p=JSON.parse(s); if(p && p.lat && p.lon){ currentLoc=p; } } }catch(e){} }
 function saveLoc(){ try{ localStorage.setItem('snowLoc', JSON.stringify(currentLoc)); }catch(e){} }
+var forecastAuthorityDirectory={
+  AR:{name:'Servicio Meteorológico Nacional (Argentina)',url:'https://www.smn.gob.ar/'},
+  AU:{name:'Bureau of Meteorology (Australia)',url:'https://www.bom.gov.au/'},
+  AT:{name:'GeoSphere Austria',url:'https://www.geosphere.at/'},
+  BD:{name:'Bangladesh Meteorological Department',url:'https://bmd.gov.bd/'},
+  BE:{name:'Royal Meteorological Institute of Belgium',url:'https://www.meteo.be/'},
+  BR:{name:'INMET (Brazil)',url:'https://portal.inmet.gov.br/'},
+  CA:{name:'Environment and Climate Change Canada',url:'https://weather.gc.ca/'},
+  CL:{name:'Dirección Meteorológica de Chile',url:'https://www.meteochile.gob.cl/'},
+  CN:{name:'China Meteorological Administration',url:'https://www.cma.gov.cn/'},
+  CO:{name:'IDEAM (Colombia)',url:'https://www.ideam.gov.co/'},
+  HR:{name:'Croatian Meteorological and Hydrological Service',url:'https://meteo.hr/'},
+  CZ:{name:'Czech Hydrometeorological Institute',url:'https://www.chmi.cz/'},
+  DK:{name:'Danish Meteorological Institute',url:'https://www.dmi.dk/'},
+  EG:{name:'Egyptian Meteorological Authority',url:'https://ema.gov.eg/'},
+  FI:{name:'Finnish Meteorological Institute',url:'https://en.ilmatieteenlaitos.fi/'},
+  FR:{name:'Météo-France',url:'https://meteofrance.com/'},
+  DE:{name:'German Weather Service (DWD)',url:'https://www.dwd.de/'},
+  GR:{name:'Hellenic National Meteorological Service',url:'https://www.emy.gr/'},
+  HK:{name:'Hong Kong Observatory',url:'https://www.hko.gov.hk/'},
+  HU:{name:'HungaroMet',url:'https://www.met.hu/'},
+  IS:{name:'Icelandic Meteorological Office',url:'https://en.vedur.is/'},
+  IN:{name:'India Meteorological Department',url:'https://mausam.imd.gov.in/'},
+  ID:{name:'Indonesian Agency for Meteorology, Climatology and Geophysics (BMKG)',url:'https://www.bmkg.go.id/'},
+  IE:{name:'Met Éireann (Ireland)',url:'https://www.met.ie/'},
+  IL:{name:'Israel Meteorological Service',url:'https://ims.gov.il/'},
+  IT:{name:'Italian Air Force Meteorological Service',url:'https://www.meteoam.it/'},
+  JP:{name:'Japan Meteorological Agency',url:'https://www.jma.go.jp/'},
+  KE:{name:'Kenya Meteorological Department',url:'https://meteo.go.ke/'},
+  MY:{name:'Malaysian Meteorological Department',url:'https://www.met.gov.my/'},
+  MX:{name:'National Meteorological Service of Mexico',url:'https://smn.conagua.gob.mx/'},
+  MA:{name:'Morocco Meteorological Service',url:'https://www.marocmeteo.ma/'},
+  NP:{name:'Department of Hydrology and Meteorology (Nepal)',url:'https://www.dhm.gov.np/'},
+  NL:{name:'Royal Netherlands Meteorological Institute (KNMI)',url:'https://www.knmi.nl/'},
+  NZ:{name:'MetService New Zealand',url:'https://www.metservice.com/'},
+  NG:{name:'Nigerian Meteorological Agency',url:'https://nimet.gov.ng/'},
+  NO:{name:'Norwegian Meteorological Institute',url:'https://www.met.no/'},
+  PK:{name:'Pakistan Meteorological Department',url:'https://www.pmd.gov.pk/'},
+  PH:{name:'PAGASA (Philippines)',url:'https://www.pagasa.dost.gov.ph/'},
+  PL:{name:'Institute of Meteorology and Water Management (Poland)',url:'https://www.imgw.pl/'},
+  PT:{name:'Portuguese Institute for Sea and Atmosphere (IPMA)',url:'https://www.ipma.pt/'},
+  RO:{name:'National Meteorological Administration of Romania',url:'https://www.meteoromania.ro/'},
+  RU:{name:'Federal Service for Hydrometeorology and Environmental Monitoring',url:'https://meteoinfo.ru/'},
+  SA:{name:'National Center for Meteorology (Saudi Arabia)',url:'https://ncm.gov.sa/'},
+  SG:{name:'Meteorological Service Singapore',url:'https://www.weather.gov.sg/'},
+  ZA:{name:'South African Weather Service',url:'https://www.weathersa.co.za/'},
+  KR:{name:'Korea Meteorological Administration',url:'https://www.weather.go.kr/'},
+  ES:{name:'AEMET (Spain)',url:'https://www.aemet.es/'},
+  LK:{name:'Department of Meteorology (Sri Lanka)',url:'https://www.meteo.gov.lk/'},
+  SE:{name:'Swedish Meteorological and Hydrological Institute',url:'https://www.smhi.se/'},
+  CH:{name:'MeteoSwiss',url:'https://www.meteoswiss.admin.ch/'},
+  TW:{name:'Central Weather Administration (Taiwan)',url:'https://www.cwa.gov.tw/'},
+  TH:{name:'Thai Meteorological Department',url:'https://www.tmd.go.th/'},
+  TR:{name:'Turkish State Meteorological Service',url:'https://www.mgm.gov.tr/'},
+  UA:{name:'Ukrainian Hydrometeorological Center',url:'https://www.meteo.gov.ua/'},
+  AE:{name:'National Center of Meteorology (United Arab Emirates)',url:'https://www.ncm.ae/'},
+  GB:{name:'UK Met Office',url:'https://www.metoffice.gov.uk/'},
+  US:{name:'National Weather Service',url:'https://www.weather.gov/'},
+  VN:{name:'National Centre for Hydro-Meteorological Forecasting (Vietnam)',url:'https://www.nchmf.gov.vn/'}
+};
+var authorityLookupId=0;
+async function updateForecastAuthority(){
+  var lookupId=++authorityLookupId;
+  var nameEl=document.getElementById('forecastAuthorityName');
+  var link=document.getElementById('officialForecastLink');
+  if(nameEl) nameEl.textContent='weather authority lookup pending';
+  if(link) link.textContent='the official weather service for this location';
+  var lat=currentLoc.lat, lon=currentLoc.lon;
+  var countryCode=(currentLoc.country_code||'').toUpperCase();
+  var country=currentLoc.country||'';
+  try{
+    if(!countryCode){
+      var reverseResponse=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=3&addressdetails=1&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lon),{headers:{'Accept-Language':'en'}});
+      if(!reverseResponse.ok) throw new Error('Country lookup returned '+reverseResponse.status);
+      var reverse=await reverseResponse.json();
+      countryCode=(reverse.address&&reverse.address.country_code||'').toUpperCase();
+      country=reverse.address&&reverse.address.country||'';
+      if(lookupId!==authorityLookupId) return;
+      if(countryCode){ currentLoc.country_code=countryCode; currentLoc.country=country; saveLoc(); fetchWeatherAlerts(false); if(countryCode==='US') loadNwsForecast(lat,lon); }
+    }
+    if(countryCode==='US'){
+      var pointResponse=await fetch('https://api.weather.gov/points/'+lat+','+lon,{headers:{Accept:'application/geo+json'}});
+      if(!pointResponse.ok) throw new Error('NWS point lookup returned '+pointResponse.status);
+      var point=await pointResponse.json();
+      var officeCode=point.properties&&point.properties.cwa;
+      var officeName='National Weather Service';
+      if(officeCode){
+        var officeResponse=await fetch('https://api.weather.gov/offices/'+encodeURIComponent(officeCode),{headers:{Accept:'application/geo+json'}});
+        if(officeResponse.ok){ var office=await officeResponse.json(); officeName=office.name||officeName; }
+      }
+      if(lookupId!==authorityLookupId) return;
+      if(nameEl) nameEl.textContent='NWS '+officeName;
+      if(link){ link.href='https://forecast.weather.gov/MapClick.php?lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lon); link.textContent='NWS '+officeName; }
+      return;
+    }
+    var agency=forecastAuthorityDirectory[countryCode];
+    if(lookupId!==authorityLookupId) return;
+    if(agency){
+      if(nameEl) nameEl.textContent=agency.name;
+      if(link){ link.href=agency.url; link.textContent=agency.name; }
+    }else{
+      if(nameEl) nameEl.textContent=country?'national weather authority for '+country+' (not in app directory)':'national weather authority not identified';
+      if(link){ link.href='https://worldweather.wmo.int/en/home.html'; link.textContent='WMO World Weather Information Service directory'; }
+    }
+  }catch(e){
+    if(lookupId!==authorityLookupId) return;
+    if(nameEl) nameEl.textContent='weather authority could not be identified';
+    if(link){ link.href='https://worldweather.wmo.int/en/home.html'; link.textContent='WMO World Weather Information Service directory'; }
+  }
+}
 function updateLocUI(){
   var els=document.querySelectorAll('.loc-name'); for(var i=0;i<els.length;i++) els[i].textContent=currentLoc.name;
   var hl=document.getElementById('headerLoc'); if(hl) hl.textContent=(currentLoc.name+', '+(currentLoc.state||'')).toUpperCase();
@@ -628,6 +1104,10 @@ function updateLocUI(){
   var cl=document.getElementById('currentLocLabel'); if(cl) cl.textContent=currentLoc.name+', '+(currentLoc.state||'');
   var cc=document.getElementById('currentLocCoords'); if(cc) cc.textContent=currentLoc.lat.toFixed(2)+'\u00B0N, '+Math.abs(currentLoc.lon).toFixed(2)+'\u00B0W';
   var rn=document.getElementById('radarLocNote'); if(rn) rn.textContent='Currently centered on '+currentLoc.name+', '+(currentLoc.state||'')+'.';
+  bestMatchSnowData={}; bestMatchSnowStatus='pending'; bestMatchSnowError='';
+  resetNwsForecast();
+  updateForecastAuthority();
+  if(currentLoc.country_code) fetchWeatherAlerts(false);
   var rv=document.getElementById('rainViewerLink'); if(rv) rv.href='https://www.rainviewer.com/map.html?loc='+currentLoc.lat+','+currentLoc.lon+',7&oFa=0&oC=0&oU=0&oCS=1&oF=0&oAP=0&rm=1&c=1&o=83&lm=0&th=0&sm=1&sn=1';
   var wl=document.getElementById('windyLink'); if(wl) wl.href='https://www.windy.com/-Rain-thunder-rain?rain,'+currentLoc.lat+','+currentLoc.lon+',7';
   radarLoaded=false; var frame=document.getElementById('radarFrame'); if(frame){ frame.src='about:blank'; frame.style.display='none'; }
@@ -635,12 +1115,11 @@ function updateLocUI(){
   var lbt=document.getElementById('loadRadarBtnText'); if(lbt) lbt.textContent='Load ECMWF Radar Map for '+currentLoc.name;
   updateFutureOverview('saved');
 }
-function resetLocation(){ currentLoc={name:'Waukesha', state:'Wisconsin', lat:42.97, lon:-88.23, key:'waukesha'}; saveLoc(); updateLocUI(); setStatusLine('locStatus','Location set to Waukesha. Rescanning.', 'done'); runScanner(document.getElementById('rescanBtn')); }
 function useMyLocation(btn){
   setBtnLoading(btn, 'useMyLocText', 'Locating...', true); setStatusLine('locStatus','Requesting location. Please allow location access if asked.', 'loading');
   if(!navigator.geolocation){ setBtnLoading(btn, 'useMyLocText', '', false); document.getElementById('useMyLocText').textContent='Use My Location'; setStatusLine('locStatus','Location is not supported in this browser. Use search instead.', 'error'); return; }
   navigator.geolocation.getCurrentPosition(function(pos){
-    currentLoc={name:'My Location', state:'', lat:pos.coords.latitude, lon:pos.coords.longitude, key:'myloc'}; saveLoc(); updateLocUI();
+    currentLoc={name:'My Location', state:'', country:'', country_code:'', lat:pos.coords.latitude, lon:pos.coords.longitude, key:'myloc'}; saveLoc(); updateLocUI();
     setBtnLoading(btn, 'useMyLocText', '', false); document.getElementById('useMyLocText').textContent='Use My Location';
     setStatusLine('locStatus','Location set to your current location ('+pos.coords.latitude.toFixed(2)+', '+pos.coords.longitude.toFixed(2)+'). Rescanning.', 'done'); runScanner(document.getElementById('rescanBtn'));
   }, function(err){ setBtnLoading(btn, 'useMyLocText', '', false); document.getElementById('useMyLocText').textContent='Use My Location'; setStatusLine('locStatus','Location access was denied or unavailable. Use search instead.', 'error'); }, {timeout:8000});
@@ -653,13 +1132,22 @@ function searchLocation(btn){
     setBtnLoading(b, 'searchLocText', '', false); document.getElementById('searchLocText').textContent='Search';
     var box=document.getElementById('locSearchResults'); if(!box) return;
     if(!j.results || j.results.length===0){ box.innerHTML='<p style="font-size:13px">No results for '+q+'. Try a city name or ZIP.</p>'; setStatusLine('locStatus','No results found.', 'error'); return; }
-    var html='<p style="font-size:13px;margin-bottom:6px">Select a result:</p>';
-    for(var i=0;i<j.results.length;i++){ var r=j.results[i]; html+='<button type="button" class="mini-btn" style="margin:3px" onclick="pickSearchResult('+r.latitude+','+r.longitude+',\''+(r.name.replace(/'/g,""))+'\',\''+((r.admin1||'').replace(/'/g,""))+'\')">'+r.name+(r.admin1?', '+r.admin1:'')+(r.country?', '+r.country:'')+'</button>'; }
-    box.innerHTML=html; setStatusLine('locStatus','Found '+j.results.length+' results for '+q+'. Select one.', 'done');
+    box.innerHTML='';
+    var heading=document.createElement('p'); heading.style.cssText='font-size:13px;margin-bottom:6px'; heading.textContent='Select a result or save it to My Areas:'; box.appendChild(heading);
+    j.results.forEach(function(result){
+      var row=document.createElement('div'); row.style.cssText='display:flex;gap:10px;flex-wrap:wrap;margin:3px 0';
+      var selectButton=document.createElement('button'); selectButton.type='button'; selectButton.className='mini-btn';
+      selectButton.textContent=result.name+(result.admin1?', '+result.admin1:'')+(result.country?', '+result.country:'');
+      selectButton.onclick=function(){pickSearchResult(result.latitude,result.longitude,result.name,result.admin1||'',result.country_code||'',encodeURIComponent(result.country||''));};
+      var saveButton=document.createElement('button'); saveButton.type='button'; saveButton.className='mini-btn'; saveButton.textContent='Save to My Areas';
+      saveButton.onclick=function(){addSearchResultToAreas(result);};
+      row.appendChild(selectButton); row.appendChild(saveButton); box.appendChild(row);
+    });
+    setStatusLine('locStatus','Found '+j.results.length+' results for '+q+'. Select or save one.','done');
   }).catch(function(){ setBtnLoading(b, 'searchLocText', '', false); document.getElementById('searchLocText').textContent='Search'; setStatusLine('locStatus','Search failed. Check connection and try again.', 'error'); });
 }
-function pickSearchResult(lat, lon, name, admin1){
-  currentLoc={name:name, state:admin1||'', lat:lat, lon:lon, key:'search'}; saveLoc(); updateLocUI();
+function pickSearchResult(lat, lon, name, admin1, countryCode, encodedCountry){
+  currentLoc={name:name, state:admin1||'', country:decodeURIComponent(encodedCountry||''), country_code:(countryCode||'').toUpperCase(), lat:lat, lon:lon, key:'search'}; saveLoc(); updateLocUI();
   var box=document.getElementById('locSearchResults'); if(box) box.innerHTML='';
   var inp=document.getElementById('locSearch'); if(inp) inp.value=name;
   setStatusLine('locStatus','Location set to '+name+(admin1?', '+admin1:'')+'. Rescanning models for this location.', 'done'); runScanner(document.getElementById('rescanBtn'));
@@ -670,34 +1158,51 @@ function setBtnLoading(btn, textElId, loadingText, isLoading){
   else { btn.disabled = false; btn.classList.remove('btn-loading'); var sp = btn.querySelector('.spinner'); if(sp) sp.remove(); if(txt && txt.dataset.orig){ txt.textContent = txt.dataset.orig; } }
 }
 function setStatusLine(id, text, type){ var el=document.getElementById(id); if(!el) return; el.textContent=text; el.className='status-line '+(type||''); }
+var tabSwitchTimer=null;
+function toggleTabMenu(){
+  var menu=document.getElementById('tabMenu'); var toggle=document.getElementById('menuToggle');
+  if(!menu||!toggle) return;
+  var willOpen=menu.hidden;
+  menu.hidden=!willOpen;
+  toggle.setAttribute('aria-expanded',willOpen?'true':'false');
+  toggle.setAttribute('aria-label',willOpen?'Close tab menu':'Open tab menu');
+}
+function closeTabMenu(){
+  var menu=document.getElementById('tabMenu'); var toggle=document.getElementById('menuToggle');
+  if(menu) menu.hidden=true;
+  if(toggle){ toggle.setAttribute('aria-expanded','false'); toggle.setAttribute('aria-label','Open tab menu'); }
+}
+function selectTab(id,btn){
+  showTab(id,btn);
+  closeTabMenu();
+}
 function showTab(id, btn){
-  var bar=document.getElementById('tabLoadingBar'); if(bar) bar.classList.add('show');
-  var status=document.getElementById('tabStatus'); if(status){ status.textContent='Loading '+id.replace('page-','')+'...'; status.className='status-line loading'; }
-  var label = btn ? btn.querySelector('.tab-label') : null; var origLabel = label ? label.textContent : '';
-  if(btn){ btn.classList.add('loading'); if(label) label.textContent='Loading...'; }
-  setTimeout(function(){
+  if(tabSwitchTimer) clearTimeout(tabSwitchTimer);
+  var menuItems=document.querySelectorAll('#tabMenu button');
+  for(var i=0;i<menuItems.length;i++) menuItems[i].classList.toggle('active',menuItems[i].dataset.page===id);
+  tabSwitchTimer=setTimeout(function(){
     var pages=document.querySelectorAll('.page'); for(var i=0;i<pages.length;i++){ pages[i].classList.remove('show'); }
     var el=document.getElementById(id); if(el) el.classList.add('show');
-    var navBtns=document.querySelectorAll('nav button'); for(var j=0;j<navBtns.length;j++){ navBtns[j].classList.remove('active'); var l=navBtns[j].querySelector('.tab-label'); if(l && navBtns[j].dataset.origLabel) l.textContent=navBtns[j].dataset.origLabel; navBtns[j].classList.remove('loading'); }
-    if(btn){ btn.classList.add('active'); if(label) label.textContent=origLabel; } else { var auto=document.querySelector('[data-tab="'+id+'"]'); if(auto) auto.classList.add('active'); }
-    if(bar) bar.classList.remove('show'); if(status){ var name=id.replace('page-',''); status.textContent=name.charAt(0).toUpperCase()+name.slice(1)+' tab loaded.'; status.className='status-line done'; }
-    window.scrollTo(0,0); if(id==='page-average'){ calcLive(); renderGraph(); } if(id==='page-calendar'){ renderCalendar(); } if(id==='page-timeline'){ renderTimeline(); }
+    window.scrollTo(0,0); if(id==='page-average'){ calcLive(); renderGraph(); } if(id==='page-calendar'){ renderCalendar(); }
   }, 180);
-  var all=document.querySelectorAll('nav button'); for(var k=0;k<all.length;k++){ if(!all[k].dataset.origLabel){ var ll=all[k].querySelector('.tab-label'); if(ll) all[k].dataset.origLabel=ll.textContent; } }
 }
+document.addEventListener('click',function(event){
+  if(!event.target.closest('.tab-menu')&&!event.target.closest('.menu-toggle')) closeTabMenu();
+});
 function updateFutureOverview(mode){
   if(mode) overviewDataStatus=mode;
   var e=state.euro, g=state.gfs, ic=state.icon; var avg=(e+g+ic)/3; var noG=(e+ic)/2; var spread=Math.max(e,g,ic)-Math.min(e,g,ic);
   var upd=document.getElementById('overviewUpdated'); if(upd) upd.textContent = overviewDataStatus==='live' ? 'Last updated: Live scan — '+new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : 'Last updated: Saved values';
   var t48=document.getElementById('ov48Title'); var x48=document.getElementById('ov48Text');
-  if(hourlyData && hourlyData.length>0){
-    var maxT=Math.max.apply(null, hourlyData.map(function(x){return x.temp;})); var minT=Math.min.apply(null, hourlyData.map(function(x){return x.temp;})); var snowH=hourlyData.filter(function(x){return x.snow>0;}).length;
-    if(t48) t48.textContent=Math.round(minT)+'\u00B0 to '+Math.round(maxT)+'\u00B0 \u2022 '+snowH+' snow hours';
-    if(x48) x48.textContent = snowH===0 ? 'No snow expected in the next 48 hours for '+currentLoc.name+'. See Timeline / Calendar for storm potential in the next 14 days.' : 'Snow expected in '+snowH+' of 48 hours for '+currentLoc.name+'.';
+  var overviewHourly=nwsHourlyData.length?nwsHourlyData:hourlyData;
+  if(overviewHourly && overviewHourly.length>0){
+    var validTemps=overviewHourly.map(function(x){return x.temp;}).filter(Number.isFinite); var maxT=validTemps.length?Math.max.apply(null,validTemps):null; var minT=validTemps.length?Math.min.apply(null,validTemps):null; var snowH=overviewHourly.filter(hourHasSnow).length;
+    if(t48) t48.textContent=(minT===null?'—':Math.round(minT)+'\u00B0')+' to '+(maxT===null?'—':Math.round(maxT)+'\u00B0')+' \u2022 '+snowH+(overviewHourly.some(function(x){return x.officialSource;})?' snow periods':' snow hours');
+    if(x48) x48.textContent=overviewHourly.some(function(x){return x.officialSource;})?'The official NWS hourly forecast mentions snow in '+snowH+' of '+overviewHourly.length+' periods. NWS hourly forecasts do not provide snowfall amounts.':'Snow '+(snowH===0?'is not expected':'is expected in '+snowH+' of 48 hours')+' for '+currentLoc.name+'. See Calendar for model-based storm guidance in the next 14 days.';
   }
   var pt=document.getElementById('ovPeriodTitle'); if(pt) pt.textContent='Average '+avg.toFixed(1)+' in. \u2022 Range '+spread.toFixed(1)+' in.';
   var px=document.getElementById('ovPeriodText'); if(px) px.textContent='Next 7 days ('+fmtShort(getGraphRange().start)+' to '+fmtShort(getGraphRange().end)+'): ECMWF '+e.toFixed(1)+' in. GFS '+g.toFixed(1)+' in. ICON '+ic.toFixed(1)+' in. Without GFS: '+noG.toFixed(1)+' in.';
-  var verdict=document.getElementById('overviewVerdict'); if(verdict) verdict.textContent = spread<2 ? 'Assessment for '+currentLoc.name+': Models agree for next 7 days. Check Timeline / Calendar for storm potential in days 8-14.' : 'Assessment for '+currentLoc.name+': Models differ for next 7 days. Check Timeline / Calendar for storm potential in days 8-14.';
+  var verdict=document.getElementById('overviewVerdict'); if(verdict) verdict.textContent = spread<2 ? 'Assessment for '+currentLoc.name+': Models agree for next 7 days. Check Calendar for storm potential in days 8-14.' : 'Assessment for '+currentLoc.name+': Models differ for next 7 days. Check Calendar for storm potential in days 8-14.';
   updateStormHighlight();
 }
 
@@ -705,7 +1210,7 @@ function updateFutureOverview(mode){
 function toggleLine(key, btn){
   hiddenLines[key]=!hiddenLines[key];
   var all=document.querySelectorAll('[data-line="'+key+'"]');
-  for(var i=0;i<all.length;i++){ all[i].classList.toggle('off', hiddenLines[key]); var names={ecmwf:'ECMWF', gfs:'GFS', icon:'ICON', avg:'Average'}; all[i].textContent=(hiddenLines[key]?'Show ':'Hide ')+names[key]; }
+  for(var i=0;i<all.length;i++){ all[i].classList.toggle('off', hiddenLines[key]); var names={ecmwf:'ECMWF', gfs:'GFS', icon:'ICON', avg:'Average', likely:'Likely'}; all[i].textContent=(hiddenLines[key]?'Show ':'Hide ')+names[key]; }
   renderGraph();
 }
 function buildLineSVG(){
@@ -716,27 +1221,91 @@ function buildLineSVG(){
   var W=640, H=280, PL=46, PR=20, PT=18, PB=36; var chartW=W-PL-PR, chartH=H-PT-PB;
   function xPos(idx){ return PL + (idx/(dates.length-1))*chartW; }
   function yPos(v){ return PT + chartH - (v/maxVal)*chartH; }
-  var svg='<svg class="line-chart-svg" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg"><title>Line graph of snow potential by model - next 7 days</title>';
+  var svg='<svg class="line-chart-svg" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg"><title>Line graph of snow potential by model - next 7 days</title><rect class="graph-hover-area" x="'+PL+'" y="'+PT+'" width="'+chartW+'" height="'+chartH+'" fill="transparent" pointer-events="all"/>';
   var steps=4;
   for(var s=0;s<=steps;s++){ var v=(maxVal/steps)*s; var y=yPos(v); svg+='<line x1="'+PL+'" y1="'+y+'" x2="'+(W-PR)+'" y2="'+y+'" stroke="#334155" stroke-width="1" opacity="0.6"/>'; svg+='<text x="'+(PL-6)+'" y="'+(y+4)+'" font-size="11" fill="#94a3b8" text-anchor="end">'+v.toFixed(1)+' in.</text>'; }
   for(var xi=0;xi<dates.length;xi++){ var xp=xPos(xi); svg+='<line x1="'+xp+'" y1="'+(PT+chartH)+'" x2="'+xp+'" y2="'+(PT+chartH+5)+'" stroke="#334155"/>'; svg+='<text x="'+xp+'" y="'+(H-10)+'" font-size="11" fill="#cbd5e1" text-anchor="middle">'+labels[isoDate(dates[xi])]+'</text>'; }
   function lineFor(getVal, color, dashed, key){
     if(hiddenLines[key]) return '';
     var pts=''; var circles='';
-    for(var idx=0;idx<dates.length;idx++){ var val=getVal(graphData[isoDate(dates[idx])]||{ecmwf:0,gfs:0,icon:0}); var x=xPos(idx), y=yPos(val); pts+=(idx===0?'M':' L')+x.toFixed(1)+' '+y.toFixed(1)+' '; circles+='<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+color+'" stroke="#0a0f1a" stroke-width="1.5"><title>'+labels[isoDate(dates[idx])]+': '+val.toFixed(1)+' in.</title></circle>'; circles+='<text x="'+x+'" y="'+(y-10)+'" font-size="11" font-weight="700" fill="'+color+'" text-anchor="middle">'+(val>=0.3?val.toFixed(1):'')+'</text>'; }
+    var seriesName={ecmwf:'ECMWF',gfs:'GFS',icon:'ICON',avg:'Average',likely:'Likely'}[key];
+    for(var idx=0;idx<dates.length;idx++){ var val=getVal(graphData[isoDate(dates[idx])]||{ecmwf:0,gfs:0,icon:0}); var x=xPos(idx), y=yPos(val); pts+=(idx===0?'M':' L')+x.toFixed(1)+' '+y.toFixed(1)+' '; circles+='<circle data-series="'+seriesName+'" aria-label="'+labels[isoDate(dates[idx])]+': '+val.toFixed(1)+' inches" cx="'+x+'" cy="'+y+'" r="5" fill="'+color+'" stroke="#0a0f1a" stroke-width="1.5"/>'; circles+='<text x="'+x+'" y="'+(y-10)+'" font-size="11" font-weight="700" fill="'+color+'" text-anchor="middle">'+(val>=0.3?val.toFixed(1):'')+'</text>'; }
     var dash = dashed ? ' stroke-dasharray="7 5"' : '';
-    return '<path d="'+pts+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"'+dash+'/>' + circles;
+    return '<path data-series="'+seriesName+'" d="'+pts+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"'+dash+'/>' + circles + '<path class="line-hit-target" data-series="'+seriesName+'" d="'+pts+'" fill="none" stroke="transparent" stroke-width="16" stroke-linejoin="round" stroke-linecap="round" pointer-events="stroke"/>';
   }
   svg+=lineFor(function(d){return d.ecmwf;}, '#38bdf8', false, 'ecmwf');
   svg+=lineFor(function(d){return d.gfs;}, '#ef4444', false, 'gfs');
   svg+=lineFor(function(d){return d.icon;}, '#facc15', false, 'icon');
+  svg+=lineFor(function(d){return median([d.ecmwf,d.gfs,d.icon]);}, '#c084fc', false, 'likely');
   svg+=lineFor(function(d){return (d.ecmwf+d.gfs+d.icon)/3;}, '#22c55e', true, 'avg');
   svg+='</svg>'; return {svg:svg, maxVal:maxVal, dates:dates, labels:labels};
 }
+var lineGraphTooltip=null;
+function ensureGraphHoverTooltip(svg){
+  if(!lineGraphTooltip){
+    lineGraphTooltip=document.createElement('div');
+    lineGraphTooltip.className='graph-hover-tooltip';
+    lineGraphTooltip.id='lineGraphHoverTooltip';
+    lineGraphTooltip.setAttribute('role','tooltip');
+    document.body.appendChild(lineGraphTooltip);
+  }
+  svg.setAttribute('aria-describedby',lineGraphTooltip.id);
+}
+function showGraphHoverTooltip(event,text){
+  if(!lineGraphTooltip) return;
+  lineGraphTooltip.textContent=text;
+  lineGraphTooltip.style.left=Math.max(8,Math.min(event.clientX+14,window.innerWidth-lineGraphTooltip.offsetWidth-8))+'px';
+  lineGraphTooltip.style.top=Math.max(8,Math.min(event.clientY+14,window.innerHeight-lineGraphTooltip.offsetHeight-8))+'px';
+  lineGraphTooltip.classList.add('visible');
+}
+function hideGraphHoverTooltip(){
+  if(lineGraphTooltip) lineGraphTooltip.classList.remove('visible');
+}
+function bindLineGraphHover(svg,built){
+  ensureGraphHoverTooltip(svg);
+  svg.addEventListener('pointermove',function(event){
+    var target=event.target.closest?event.target.closest('[data-series]'):null;
+    if(!target){hideGraphHoverTooltip();return;}
+    var point=svg.createSVGPoint();
+    point.x=event.clientX; point.y=event.clientY;
+    var matrix=svg.getScreenCTM();
+    if(!matrix) return;
+    var graphPoint=point.matrixTransform(matrix.inverse());
+    var plotLeft=46, plotRight=620;
+    var index=Math.round(Math.max(0,Math.min(1,(graphPoint.x-plotLeft)/(plotRight-plotLeft)))*(built.dates.length-1));
+    var date=built.dates[index], day=graphData[isoDate(date)]||{ecmwf:0,gfs:0,icon:0};
+    var average=(day.ecmwf+day.gfs+day.icon)/3;
+    var series=target.getAttribute('data-series');
+    var value=series==='ECMWF'?day.ecmwf:series==='GFS'?day.gfs:series==='ICON'?day.icon:series==='Likely'?median([day.ecmwf,day.gfs,day.icon]):average;
+    showGraphHoverTooltip(event,value.toFixed(1)+' in.');
+  });
+  svg.addEventListener('pointerleave',hideGraphHoverTooltip);
+}
+function bindSnowHourlyGraphHover(svg){
+  if(!svg) return;
+  ensureGraphHoverTooltip(svg);
+  svg.addEventListener('pointermove',function(event){
+    var bar=event.target.closest?event.target.closest('[data-snow-amount]'):null;
+    if(!bar){hideGraphHoverTooltip();return;}
+    showGraphHoverTooltip(event,Number(bar.getAttribute('data-snow-amount')).toFixed(2)+' in.');
+  });
+  svg.addEventListener('pointerleave',hideGraphHoverTooltip);
+}
+function setHourlySnowGraphMode(mode){
+  hourlySnowGraphMode=mode;
+  var buttons=document.querySelectorAll('#snowHourlyGraphTabs button');
+  for(var i=0;i<buttons.length;i++){
+    var active=buttons[i].getAttribute('data-snow-view')===mode;
+    buttons[i].classList.toggle('active',active);
+    buttons[i].setAttribute('aria-pressed',String(active));
+  }
+  renderSnowHourlyGraph();
+}
 function renderGraph(){
+  hideGraphHoverTooltip();
   var built=buildLineSVG();
-  var c1=document.getElementById('lineGraphContainer'); if(c1) c1.innerHTML=built.svg;
-  var c2=document.getElementById('lineGraphContainerAvg'); if(c2) c2.innerHTML=built.svg;
+  var c1=document.getElementById('lineGraphContainer'); if(c1){ c1.innerHTML=built.svg; bindLineGraphHover(c1.querySelector('svg'),built); }
+  var c2=document.getElementById('lineGraphContainerAvg'); if(c2){ c2.innerHTML=built.svg; bindLineGraphHover(c2.querySelector('svg'),built); }
   var maxLabels=document.querySelectorAll('.graphMaxLabel'); for(var i=0;i<maxLabels.length;i++) maxLabels[i].textContent='Scale: 0 to '+built.maxVal.toFixed(1)+' in. (Y-axis)';
   var totE=0, totG=0, totI=0; built.dates.forEach(function(d){ var dd=graphData[isoDate(d)]||{ecmwf:0,gfs:0,icon:0}; totE+=dd.ecmwf; totG+=dd.gfs; totI+=dd.icon; });
   var avgTot=(totE+totG+totI)/3;
@@ -762,35 +1331,191 @@ function filterHourly(mode, btn){
   hourlyFilter=mode; var btns=document.querySelectorAll('.hourly-tabs button'); for(var i=0;i<btns.length;i++) btns[i].classList.remove('active'); if(btn) btn.classList.add('active'); renderHourly();
 }
 function hourHTML(h, isFirst){
-  var hr=h.time.getHours(); var label=isFirst?'Now':(hr===0?'12 AM':hr<12?hr+' AM':hr===12?'12 PM':(hr-12)+' PM');
-  return '<div class="hour '+(h.isTomorrow?'tomorrow':'today')+'"><div style="font-size:11px;color:#94a3b8">'+(h.isTomorrow?'Tomorrow':'Today')+'<br>'+h.time.toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</div><div style="font-size:12px;font-weight:800;margin:4px 0">'+label+'</div><div style="font-size:13px">'+emojiFor(h.code,h.isDay)+'</div><div class="t">'+Math.round(h.temp)+'&deg;</div><div style="font-size:11px;color:#cbd5e1">'+cText(h.code)+'</div><div style="font-size:11px;color:#7dd3fc">'+h.prob+'% precip</div><div style="font-size:11px;color:#7dd3fc;font-weight:800">'+(h.snow>0?(h.snow/2.54).toFixed(1)+' in. snow':'No snow')+'</div></div>';
+  var hr=h.time.getHours(); var label=isFirst?'Now':h.timeZone?h.time.toLocaleTimeString('en-US',{hour:'numeric',timeZone:h.timeZone}):(hr===0?'12 AM':hr<12?hr+' AM':hr===12?'12 PM':(hr-12)+' PM');
+  var dateLabel=h.time.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:h.timeZone||undefined});
+  var tempText=Number.isFinite(h.temp)?Math.round(h.temp)+'&deg;':'—';
+  var condition=h.conditionText||cText(h.code);
+  var precipitation=Number.isFinite(h.prob)?h.prob+'% precip':'PoP unavailable';
+  var snowText=h.officialSource?(h.snowForecast?'Snow in forecast':'Snow not indicated'):h.snow>0?(h.snow/2.54).toFixed(1)+' in. snow':'No snow';
+  return '<div class="hour '+(h.isTomorrow?'tomorrow':'today')+'"><div style="font-size:11px;color:#94a3b8">'+(h.isTomorrow?'Tomorrow':'Today')+'<br>'+dateLabel+'</div><div style="font-size:12px;font-weight:800;margin:4px 0">'+label+'</div><div style="font-size:13px">'+emojiFor(h.code,h.isDay)+'</div><div class="t">'+tempText+'</div><div style="font-size:11px;color:#cbd5e1">'+escapeHTML(condition)+'</div><div style="font-size:11px;color:#7dd3fc">'+escapeHTML(precipitation)+'</div><div style="font-size:11px;color:#7dd3fc;font-weight:800">'+escapeHTML(snowText)+'</div></div>';
 }
 function renderHourly(){
-  if(!hourlyData || hourlyData.length===0){
+  if((!hourlyData || hourlyData.length===0)&&(!nwsHourlyData || nwsHourlyData.length===0)){
     var saved=[]; var base=new Date(); base.setMinutes(0,0,0); var temps=[39,42,47,50,52,50,47,44,42,40,38,37,36,35,34,33,32,31,30,29,28,27,26,26,26,28,32,36,39,41,41,40,38,36,34,32,30,28,27,26,26,26,25,25,24,24,23,23];
     for(var i=0;i<48;i++){ var t=new Date(base); t.setHours(base.getHours()+i); var isTom=t.getDate()!==base.getDate(); saved.push({time:t, temp:temps[i]||35, code:(i>=6 && i<=10)?61: i===0?1:3, isDay:(t.getHours()>=7 && t.getHours()<=17), prob:(i>=6 && i<=10)?40:10, snow:0, isTomorrow:isTom}); }
     hourlyData=saved;
   }
+  var displayHourlyData=nwsHourlyData.length?nwsHourlyData:hourlyData;
   // Now page strip
   var wrap=document.getElementById('hourly48');
   if(wrap){
-    var filtered=hourlyData.filter(function(h){ if(hourlyFilter==='today') return !h.isTomorrow; if(hourlyFilter==='tomorrow') return h.isTomorrow; if(hourlyFilter==='snow') return h.snow>0; return true; });
-    if(filtered.length===0) wrap.innerHTML='<p style="padding:12px">No snow hours in the next 48 hours. Check Timeline / Calendar for storm potential in the next 14 days.</p>';
+    var filtered=displayHourlyData.filter(function(h){ if(hourlyFilter==='today') return !h.isTomorrow; if(hourlyFilter==='tomorrow') return h.isTomorrow; if(hourlyFilter==='snow') return hourHasSnow(h); return true; });
+    if(filtered.length===0) wrap.innerHTML='<p style="padding:12px">No snow is indicated in the next 48 hours. Check Calendar for model-based storm guidance in the next 14 days.</p>';
     else wrap.innerHTML=filtered.map(function(h,i){ return hourHTML(h, i===0 && hourlyFilter==='all'); }).join('');
   }
   // Hourly page - broken into days
   var d1=document.getElementById('hourlyDay1'); var d2=document.getElementById('hourlyDay2');
-  var todayHours=hourlyData.filter(function(h){return !h.isTomorrow;});
-  var tomHours=hourlyData.filter(function(h){return h.isTomorrow;});
+  var todayHours=displayHourlyData.filter(function(h){return !h.isTomorrow;});
+  var tomHours=displayHourlyData.filter(function(h){return h.isTomorrow;});
   if(d1) d1.innerHTML = todayHours.length? todayHours.map(function(h,i){return hourHTML(h,i===0);}).join('') : '<p>No data.</p>';
   if(d2) d2.innerHTML = tomHours.length? tomHours.map(function(h){return hourHTML(h,false);}).join('') : '<p>No data.</p>';
-  var t1=document.getElementById('hourlyDay1Title'); if(t1 && todayHours.length) t1.textContent='Day 1 — '+fmtDay(todayHours[0].time);
-  var t2=document.getElementById('hourlyDay2Title'); if(t2 && tomHours.length) t2.textContent='Day 2 — '+fmtDay(tomHours[0].time);
-  var s1=document.getElementById('hourlyDay1Sub'); if(s1 && todayHours.length){ var snow1=todayHours.filter(function(x){return x.snow>0;}).length; s1.textContent='High '+Math.round(Math.max.apply(null,todayHours.map(function(x){return x.temp;})))+'°, Low '+Math.round(Math.min.apply(null,todayHours.map(function(x){return x.temp;})))+'°. Snow hours: '+snow1+' of '+todayHours.length+'.'; }
-  var s2=document.getElementById('hourlyDay2Sub'); if(s2 && tomHours.length){ var snow2=tomHours.filter(function(x){return x.snow>0;}).length; s2.textContent='High '+Math.round(Math.max.apply(null,tomHours.map(function(x){return x.temp;})))+'°, Low '+Math.round(Math.min.apply(null,tomHours.map(function(x){return x.temp;})))+'°. Snow hours: '+snow2+' of '+tomHours.length+'.'; }
-  var note=document.getElementById('hourly48Note'); if(note){ var snowHours=hourlyData.filter(function(x){return x.snow>0;}).length; var maxTemp=Math.max.apply(null, hourlyData.map(function(x){return x.temp;})); var minTemp=Math.min.apply(null, hourlyData.map(function(x){return x.temp;})); note.textContent='48-hour range for '+currentLoc.name+': High '+Math.round(maxTemp)+'°, Low '+Math.round(minTemp)+'°. Snow hours: '+snowHours+' of 48. No snow in next 48 hours does NOT mean no storm in next 14 days — see Timeline / Calendar.'; }
-  var summ=document.getElementById('hourlySnowSummary'); if(summ){ var sh=hourlyData.filter(function(x){return x.snow>0;}).length; summ.textContent= sh===0 ? 'No snow in the next 48 hours for '+currentLoc.name+'. This is normal — the storm potential is in the next 14 days, not the next 48 hours. See Timeline / Calendar.' : 'Snow in '+sh+' of 48 hours for '+currentLoc.name+'.'; }
+  var t1=document.getElementById('hourlyDay1Title');   if(t1 && todayHours.length) t1.textContent='Day 1 — '+todayHours[0].time.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:todayHours[0].timeZone||undefined});
+  var t2=document.getElementById('hourlyDay2Title'); if(t2 && tomHours.length) t2.textContent='Day 2 — '+tomHours[0].time.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:tomHours[0].timeZone||undefined});
+  function temperatureRange(hours){
+    var temps=hours.map(function(x){return x.temp;}).filter(Number.isFinite);
+    return temps.length?'High '+Math.round(Math.max.apply(null,temps))+'° · Low '+Math.round(Math.min.apply(null,temps))+'°':'Temperature range unavailable';
+  }
+  var s1=document.getElementById('hourlyDay1Sub');
+  if(s1 && todayHours.length){ var snow1=todayHours.filter(hourHasSnow).length; s1.textContent=temperatureRange(todayHours)+' · '+(todayHours.some(function(x){return x.officialSource;})?'Snow periods ':'Snow hours ')+snow1+'/'+todayHours.length; }
+  var s2=document.getElementById('hourlyDay2Sub'); if(s2 && tomHours.length){ var snow2=tomHours.filter(hourHasSnow).length; s2.textContent=temperatureRange(tomHours)+' · '+(tomHours.some(function(x){return x.officialSource;})?'Snow periods ':'Snow hours ')+snow2+'/'+tomHours.length; }
+  var note=document.getElementById('hourly48Note'); if(note){ var snowHours=displayHourlyData.filter(hourHasSnow).length; var range=temperatureRange(displayHourlyData); note.textContent=displayHourlyData.some(function(x){return x.officialSource;})?'Official NWS hourly forecast for '+currentLoc.name+': '+range+'. Snow is mentioned in '+snowHours+' of '+displayHourlyData.length+' periods; hourly snowfall amounts are not provided.':'48-hour model forecast for '+currentLoc.name+': '+range+'. Snow hours: '+snowHours+' of 48. Snowfall guidance is model-based; see Calendar for storm outlook.'; }
+  renderSnowHourlyGraph();
   updateFutureOverview();
+}
+
+function median(values){
+  if(!values.length) return 0;
+  var sorted=values.slice().sort(function(a,b){return a-b;});
+  var middle=Math.floor(sorted.length/2);
+  return sorted.length%2?sorted[middle]:(sorted[middle-1]+sorted[middle])/2;
+}
+function renderSnowHourlyGraph(){
+  var summary=document.getElementById('snowLikelihoodSummary');
+  var chart=document.getElementById('snowHourlyChart');
+  var note=document.getElementById('snowHourlyNote');
+  if(!chart) return;
+  hideGraphHoverTooltip();
+  var hasModelData=hourlyData.some(function(h){return h.modelSnow && h.modelSnow.ecmwf!==null;});
+  if(!hasModelData){
+    if(hourlySnowStatus==='pending'){
+      if(summary) summary.textContent='Comparing hourly snowfall forecasts from ECMWF, GFS, and ICON.';
+      chart.textContent='Hourly snowfall graph will appear after the live model scan.';
+      if(note) note.textContent='Each bar will show the median model estimate of snowfall per hour in inches.';
+    }else{
+      if(summary) summary.textContent='The hourly snowfall model comparison is unavailable for '+currentLoc.name+'.';
+      chart.textContent='Could not load the model-based hourly snowfall graph. Try Rescan Models.';
+      if(note) note.textContent='The regular hourly forecast above remains available. Model comparison is guidance, not an official warning.';
+    }
+    return;
+  }
+  var modelTotals={ecmwf:0,gfs:0,icon:0};
+  var hourlyMedians=[];
+  var cumulativeMedians=[];
+  var runningTotals={ecmwf:0,gfs:0,icon:0};
+  var peak={amount:0,hour:null};
+  var firstSnow=null,lastSnow=null;
+  hourlyData.forEach(function(h){
+    var snow=h.modelSnow||{ecmwf:0,gfs:0,icon:0};
+    var ecmwf=Number(snow.ecmwf)||0, gfs=Number(snow.gfs)||0, icon=Number(snow.icon)||0;
+    modelTotals.ecmwf+=ecmwf;
+    modelTotals.gfs+=gfs;
+    modelTotals.icon+=icon;
+    runningTotals.ecmwf+=ecmwf;
+    runningTotals.gfs+=gfs;
+    runningTotals.icon+=icon;
+    var likely=median([ecmwf,gfs,icon]);
+    hourlyMedians.push(likely);
+    cumulativeMedians.push(median([runningTotals.ecmwf,runningTotals.gfs,runningTotals.icon]));
+    if(likely>peak.amount){peak={amount:likely,hour:h};}
+    if(likely>=0.005){if(!firstSnow) firstSnow=h; lastSnow=h;}
+  });
+  var totals=[modelTotals.ecmwf,modelTotals.gfs,modelTotals.icon];
+  var likelyTotal=median(totals);
+  var low=Math.min.apply(null,totals), high=Math.max.apply(null,totals);
+  var modelSnowCount=totals.filter(function(total){return total>=0.05;}).length;
+  var summaryText=likelyTotal<0.05?
+    'No meaningful snow accumulation is indicated in the next 48 hours.':
+    'Most likely total: '+likelyTotal.toFixed(1)+' in. (median of 3 models) • Model range: '+low.toFixed(1)+'–'+high.toFixed(1)+' in. • Snow signal: '+modelSnowCount+' of 3 models.';
+  if(peak.hour) summaryText+=' Peak hour: '+peak.amount.toFixed(2)+' in. around '+peak.hour.time.toLocaleString('en-US',{weekday:'short',hour:'numeric'})+'.';
+  if(summary) summary.textContent=summaryText;
+  if(note){
+    var windowText=firstSnow?' Most likely snow window: '+firstSnow.time.toLocaleString('en-US',{weekday:'short',hour:'numeric'})+' to '+lastSnow.time.toLocaleString('en-US',{weekday:'short',hour:'numeric'})+'.':'';
+    note.textContent=(hourlySnowGraphMode==='cumulative'?
+      'Line shows cumulative snowfall using the median of each model’s running total. Hover along the line for the total at that hour.':
+      'Bars show the hourly median across ECMWF, GFS, and ICON.')+
+      ' The range compares each model’s 48-hour total; model guidance can change and is not a guarantee.'+windowText;
+  }
+  var W=940,H=290,PL=56,PR=18,PT=18,PB=42,chartW=W-PL-PR,chartH=H-PT-PB;
+  var graphValues=hourlySnowGraphMode==='cumulative'?cumulativeMedians:hourlyMedians;
+  var maxVal=Math.max.apply(null,graphValues);
+  var scale=maxVal>0?maxVal:0.1;
+  var slot=chartW/hourlyData.length, barW=Math.max(3,slot*0.58);
+  function yPos(v){return PT+chartH-(v/scale)*chartH;}
+  var isCumulative=hourlySnowGraphMode==='cumulative';
+  var graphLabel=isCumulative?'Cumulative most-likely snowfall':'Median hourly snowfall';
+  var svg='<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+graphLabel+' forecast for '+escapeHTML(currentLoc.name)+' for the next 48 hours"><title>'+graphLabel+' for '+escapeHTML(currentLoc.name)+'; median of ECMWF, GFS, and ICON</title><rect x="'+PL+'" y="'+PT+'" width="'+chartW+'" height="'+chartH+'" fill="transparent" pointer-events="all"/>';
+  for(var step=0;step<=4;step++){
+    var value=scale*(4-step)/4, y=yPos(value);
+    svg+='<line x1="'+PL+'" y1="'+y.toFixed(1)+'" x2="'+(W-PR)+'" y2="'+y.toFixed(1)+'" stroke="#334155" stroke-width="1"/>';
+    svg+='<text x="'+(PL-8)+'" y="'+(y+4).toFixed(1)+'" font-size="11" fill="#94a3b8" text-anchor="end">'+value.toFixed(2)+' in.</text>';
+  }
+  if(isCumulative){
+    var pathPoints=[];
+    for(var lineIdx=0;lineIdx<cumulativeMedians.length;lineIdx++){
+      var lineX=PL+lineIdx*slot+slot/2, lineY=yPos(cumulativeMedians[lineIdx]);
+      pathPoints.push(lineX.toFixed(1)+','+lineY.toFixed(1));
+    }
+    svg+='<polyline points="'+pathPoints.join(' ')+'" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>';
+    for(var pointIdx=0;pointIdx<cumulativeMedians.length;pointIdx++){
+      var pointX=PL+pointIdx*slot+slot/2, pointY=yPos(cumulativeMedians[pointIdx]);
+      svg+='<circle cx="'+pointX.toFixed(1)+'" cy="'+pointY.toFixed(1)+'" r="2.5" fill="#38bdf8" pointer-events="none"/>';
+    }
+    for(var hitIdx=0;hitIdx<cumulativeMedians.length;hitIdx++){
+      var hitAmount=cumulativeMedians[hitIdx], hitHour=hourlyData[hitIdx];
+      svg+='<rect data-snow-amount="'+hitAmount.toFixed(2)+'" aria-label="'+hitAmount.toFixed(2)+' inches cumulative at '+hitHour.time.toLocaleString('en-US',{weekday:'short',hour:'numeric'})+'" x="'+(PL+hitIdx*slot).toFixed(1)+'" y="'+PT+'" width="'+slot.toFixed(1)+'" height="'+chartH+'" fill="transparent" pointer-events="all"/>';
+    }
+  }else{
+    for(var idx=0;idx<hourlyData.length;idx++){
+      var h=hourlyData[idx], amount=hourlyMedians[idx]||0;
+      var x=PL+idx*slot+(slot-barW)/2, ybar=yPos(amount), barH=amount>0?Math.max(2,PT+chartH-ybar):0;
+      if(barH>0){
+        svg+='<rect data-snow-amount="'+amount.toFixed(2)+'" aria-label="'+amount.toFixed(2)+' inches per hour" x="'+x.toFixed(1)+'" y="'+(PT+chartH-barH).toFixed(1)+'" width="'+barW.toFixed(1)+'" height="'+barH.toFixed(1)+'" rx="2" fill="#38bdf8"/>';
+      }
+    }
+  }
+  for(var idx=0;idx<hourlyData.length;idx++){
+    if(idx%6===0){
+      var label=idx===0?'Now':hourlyData[idx].time.toLocaleTimeString('en-US',{hour:'numeric'});
+      svg+='<text x="'+(PL+idx*slot+slot/2).toFixed(1)+'" y="'+(H-20)+'" font-size="11" fill="#cbd5e1" text-anchor="middle">'+label+'</text>';
+    }
+  }
+  svg+='</svg>';
+  chart.innerHTML=svg;
+  bindSnowHourlyGraphHover(chart.querySelector('svg'));
+}
+async function scanHourlySnowModels(lat,lon){
+  var requestId=++hourlySnowRequest;
+  hourlySnowStatus='pending';
+  renderSnowHourlyGraph();
+  var url='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&hourly=snowfall&models=ecmwf_ifs,gfs_seamless,icon_seamless&timezone=auto&forecast_days=3';
+  try{
+    var result=await fetchTimeout(url,8000);
+    var data=result.hourly;
+    if(!data||!data.time||!data.snowfall_ecmwf_ifs||!data.snowfall_gfs_seamless||!data.snowfall_icon_seamless) throw new Error('Hourly model snowfall fields are unavailable');
+    if(requestId!==hourlySnowRequest) return;
+    if(lat!==currentLoc.lat||lon!==currentLoc.lon){
+      hourlySnowStatus='fail';
+      renderSnowHourlyGraph();
+      return;
+    }
+    var indices={};
+    data.time.forEach(function(time,index){indices[time]=index;});
+    if(hourlyData.some(function(h){return indices[h.timeKey]===undefined;})) throw new Error('Hourly model timestamps do not match the location forecast');
+    hourlyData.forEach(function(h){
+      var index=indices[h.timeKey];
+      h.modelSnow={
+        ecmwf:cmToIn(data.snowfall_ecmwf_ifs[index]),
+        gfs:cmToIn(data.snowfall_gfs_seamless[index]),
+        icon:cmToIn(data.snowfall_icon_seamless[index])
+      };
+    });
+    hourlySnowStatus='done';
+    renderSnowHourlyGraph();
+  }catch(e){
+    if(requestId!==hourlySnowRequest) return;
+    hourlySnowStatus='fail';
+    renderSnowHourlyGraph();
+  }
 }
 
 // ---------- RADAR ----------
@@ -816,6 +1541,177 @@ document.addEventListener('click', function(e){
 
 // ---------- SCAN ----------
 function fetchTimeout(url, ms){ return Promise.race([fetch(url).then(function(r){return r.json();}), new Promise(function(_,rej){ setTimeout(function(){rej(new Error('timeout'));}, ms); })]); }
+function fetchNwsJson(url, ms){
+  return new Promise(function(resolve,reject){
+    var timer=setTimeout(function(){reject(new Error('NWS request timed out'));},ms);
+    fetch(url,{headers:{Accept:'application/geo+json'}}).then(function(response){
+      if(!response.ok) throw new Error('NWS returned '+response.status);
+      return response.json();
+    }).then(function(data){clearTimeout(timer);resolve(data);}).catch(function(error){clearTimeout(timer);reject(error);});
+  });
+}
+function nwsApiUrl(url){
+  var parsed=new URL(url,'https://api.weather.gov/');
+  if(parsed.origin!=='https://api.weather.gov') throw new Error('NWS returned an invalid forecast URL');
+  return parsed.href;
+}
+function nwsDateKey(date,timeZone){
+  var parts=new Intl.DateTimeFormat('en-US',{timeZone:timeZone||'UTC',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
+  var values={}; parts.forEach(function(part){values[part.type]=part.value;});
+  return values.year+'-'+values.month+'-'+values.day;
+}
+function nwsDurationMs(duration){
+  var parts=/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/.exec(duration||'');
+  if(!parts) return 0;
+  var days=Number(parts[1])||0, hours=Number(parts[2])||0, minutes=Number(parts[3])||0, seconds=Number(parts[4])||0;
+  return (((days*24+hours)*60+minutes)*60+seconds)*1000;
+}
+function nwsSnowByLocalDate(values,timeZone){
+  var snow={};
+  (values||[]).forEach(function(item){
+    if(!item||!Number.isFinite(item.value)||item.value<0||typeof item.validTime!=='string') return;
+    var interval=item.validTime.split('/');
+    var start=Date.parse(interval[0]), duration=nwsDurationMs(interval[1]);
+    if(!Number.isFinite(start)||duration<=0) return;
+    var end=start+duration, cursor=start;
+    while(cursor<end){
+      var boundary=Math.min(end,cursor+3600000);
+      var key=nwsDateKey(new Date(cursor),timeZone);
+      if(!snow[key]) snow[key]={amount:0,available:true};
+      snow[key].amount+=item.value/25.4*((boundary-cursor)/duration);
+      cursor=boundary;
+    }
+  });
+  return snow;
+}
+function nwsConditionCode(text){
+  var value=(text||'').toLowerCase();
+  if(/snow|flurr|sleet|blizzard/.test(value)) return 71;
+  if(/freezing rain|freezing drizzle|ice/.test(value)) return 66;
+  if(/thunder/.test(value)) return 95;
+  if(/rain|shower|drizzle/.test(value)) return 61;
+  if(/fog|mist/.test(value)) return 45;
+  if(/clear|sunny/.test(value)) return 0;
+  if(/partly|mostly sunny|mostly clear/.test(value)) return 2;
+  return 3;
+}
+function hourHasSnow(hour){return hour.snowForecast===true||(typeof hour.snow==='number'&&hour.snow>0);}
+function resetNwsForecast(){
+  nwsForecastRequest++;
+  nwsForecastData=null;
+  nwsHourlyData=[];
+  nwsForecastError='';
+  nwsForecastStatus='pending';
+  var currentLabel=document.getElementById('currentConditionsLabel'); if(currentLabel) currentLabel.textContent='CURRENT CONDITIONS \u2022 MODEL GUIDANCE';
+  var hourlyIntro=document.getElementById('hourlyPageIntro'); if(hourlyIntro) hourlyIntro.textContent='Hourly conditions and snowfall guidance from forecast models for today and tomorrow.';
+  renderNwsForecast();
+  renderCalendar();
+}
+function renderNwsForecast(){
+  var source=document.getElementById('nwsForecastSource');
+  if(!source){renderTenday();return;}
+  if((currentLoc.country_code||'').toUpperCase()!=='US'){
+    source.style.display='none';
+    renderTenday();
+    return;
+  }
+  source.style.display='flex';
+  var link=document.getElementById('nwsForecastLink');
+  var status=document.getElementById('nwsForecastStatus');
+  if(link) link.href='https://forecast.weather.gov/MapClick.php?lat='+encodeURIComponent(currentLoc.lat)+'&lon='+encodeURIComponent(currentLoc.lon);
+  if(!nwsForecastData){
+    if(status) status.textContent=nwsForecastStatus==='loading'?'Loading the official NWS forecast for '+currentLoc.name+'...':nwsForecastStatus==='error'?'NWS forecast unavailable: '+nwsForecastError+'. Model guidance remains available below.':'Official NWS forecast will load during the next scan.';
+  }else if(status){
+    var updated=nwsForecastData.updatedAt?new Date(nwsForecastData.updatedAt).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'time unavailable';
+    status.textContent='Official NWS day/night conditions are included below \u2022 Updated '+updated+'. '+(nwsForecastData.gridError?'NWS snowfall grid unavailable; '+nwsForecastData.gridError:'NWS snowfall grid estimates are used where available.');
+  }
+  renderTenday();
+}
+function applyNwsHourlyForecast(data){
+  var periods=data.hourly.slice(0,48);
+  if(!periods.length) throw new Error('NWS hourly forecast contains no periods');
+  var todayKey=nwsDateKey(new Date(),data.timeZone);
+  nwsHourlyData=periods.map(function(period){
+    var time=new Date(period.startTime), condition=period.shortForecast||'Forecast unavailable';
+    var temp=Number.isFinite(period.temperature)?(period.temperatureUnit==='C'?period.temperature*9/5+32:period.temperature):null;
+    var probability=period.probabilityOfPrecipitation&&Number.isFinite(period.probabilityOfPrecipitation.value)?period.probabilityOfPrecipitation.value:null;
+    return {time:time,timeKey:period.startTime,timeZone:data.timeZone,temp:Number.isFinite(temp)?temp:null,code:nwsConditionCode(condition),isDay:period.isDaytime,prob:probability,snow:null,snowForecast:/snow|flurr|sleet|blizzard/i.test(condition),isTomorrow:nwsDateKey(time,data.timeZone)!==todayKey,conditionText:condition,officialSource:true,windSpeed:period.windSpeed||''};
+  });
+  var period=periods[0], periodTemp=Number.isFinite(period.temperature)?(period.temperatureUnit==='C'?period.temperature*9/5+32:period.temperature):null;
+  var code=nwsConditionCode(period.shortForecast);
+  var card=document.getElementById('weatherModeCard');
+  if(card){
+    var night=period.isDaytime===false&&(code===0||code===1||code===2);
+    card.className='card weather-mode '+(code===71?'snow':code===61||code===66||code===95?'rain':night?'night':code===0||code===1||code===2?'sunny':'cloudy');
+    var icon=document.getElementById('weatherModeIcon');
+    if(icon) icon.textContent=code===71?'❄️':code===61||code===66||code===95?'🌧️':night?'🌙':code===0?'☀️':code===1||code===2?'🌤️':'☁️';
+    var title=document.getElementById('weatherModeTitle'); if(title) title.textContent=(period.shortForecast||'NWS forecast')+(night?' tonight':'');
+    var text=document.getElementById('weatherModeText'); if(text) text.textContent='Official NWS forecast for '+currentLoc.name+' during '+(period.name||'the current forecast period')+'.';
+  }
+  var label=document.getElementById('currentConditionsLabel'); if(label) label.textContent='NWS HOURLY FORECAST';
+  var tempEl=document.getElementById('curTemp'); if(tempEl) tempEl.textContent=Number.isFinite(periodTemp)?Math.round(periodTemp)+'\u00B0':'—';
+  var conditionEl=document.getElementById('curCond'); if(conditionEl) conditionEl.textContent=period.shortForecast||'NWS forecast';
+  var feelsEl=document.getElementById('curFeels'); if(feelsEl) feelsEl.textContent='Not provided';
+  var chance=period.probabilityOfPrecipitation&&Number.isFinite(period.probabilityOfPrecipitation.value)?period.probabilityOfPrecipitation.value+'% precipitation chance':'Precipitation chance unavailable';
+  var meta=document.getElementById('curMeta'); if(meta) meta.textContent='Forecast period '+new Date(period.startTime).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:data.timeZone})+' \u2022 Wind '+(period.windSpeed||'unavailable')+(period.windDirection?' '+period.windDirection:'')+' \u2022 '+chance;
+  var result=document.getElementById('result-current'); if(result) result.textContent='Official NWS forecast for '+currentLoc.name+': '+(Number.isFinite(periodTemp)?Math.round(periodTemp)+'\u00B0, ':'')+(period.shortForecast||'conditions unavailable')+'. '+chance+'.';
+  var intro=document.getElementById('hourlyPageIntro'); if(intro) intro.textContent='Official NWS hourly conditions and precipitation chances for the next 48 periods. Snowfall amounts are not provided by this hourly product.';
+  var liveNote=document.getElementById('hourlyLiveNote'); if(liveNote) liveNote.textContent='Official NWS hourly forecast loaded for '+currentLoc.name+'. Snowfall amounts are shown only when provided by a separate NWS forecast grid.';
+  renderHourly();
+}
+async function loadNwsForecast(lat,lon){
+  var requestId=++nwsForecastRequest;
+  nwsForecastData=null;
+  nwsHourlyData=[];
+  nwsForecastError='';
+  nwsForecastStatus='loading';
+  var currentLabel=document.getElementById('currentConditionsLabel'); if(currentLabel) currentLabel.textContent='CURRENT CONDITIONS \u2022 MODEL GUIDANCE';
+  var hourlyIntro=document.getElementById('hourlyPageIntro'); if(hourlyIntro) hourlyIntro.textContent='NWS forecast loading; model guidance is shown until the official feed responds.';
+  renderNwsForecast();
+  renderCalendar();
+  try{
+    var point=await fetchNwsJson('https://api.weather.gov/points/'+encodeURIComponent(lat)+','+encodeURIComponent(lon),10000);
+    var properties=point.properties||{};
+    if(!properties.forecast||!properties.forecastHourly||!properties.forecastGridData) throw new Error('NWS point did not include forecast links');
+    var gridPromise=fetchNwsJson(nwsApiUrl(properties.forecastGridData),12000).then(function(grid){return {grid:grid};}).catch(function(error){return {gridError:error.message};});
+    var results=await Promise.all([
+      fetchNwsJson(nwsApiUrl(properties.forecast),10000),
+      fetchNwsJson(nwsApiUrl(properties.forecastHourly),10000),
+      gridPromise
+    ]);
+    if(requestId!==nwsForecastRequest||lat!==Number(currentLoc.lat)||lon!==Number(currentLoc.lon)) return null;
+    var grid=results[2].grid;
+    var snowfallProperty=grid&&grid.properties&&grid.properties.snowfallAmount;
+    var snowfallByDate=nwsSnowByLocalDate(snowfallProperty&&snowfallProperty.values,properties.timeZone||'UTC');
+    var gridError=results[2].gridError||(!snowfallProperty?'NWS did not provide snowfall amounts for this point.':!Object.keys(snowfallByDate).length?'NWS snowfall grid contained no numeric amounts.':'');
+    nwsForecastData={
+      periods:results[0].properties&&results[0].properties.periods||[],
+      hourly:results[1].properties&&results[1].properties.periods||[],
+      snow:snowfallByDate,
+      timeZone:properties.timeZone||'UTC',
+      updatedAt:results[0].properties&&(results[0].properties.updateTime||results[0].properties.generatedAt),
+      gridError:gridError
+    };
+    if(!nwsForecastData.periods.length||!nwsForecastData.hourly.length) throw new Error('NWS forecast response contained no forecast periods');
+    nwsForecastStatus='ready';
+    renderNwsForecast();
+    renderCalendar();
+    applyNwsHourlyForecast(nwsForecastData);
+    setStatus('current','done');
+    return nwsForecastData;
+  }catch(error){
+    if(requestId!==nwsForecastRequest||lat!==Number(currentLoc.lat)||lon!==Number(currentLoc.lon)) return null;
+    nwsForecastData=null;
+    nwsForecastStatus='error';
+    nwsForecastError=error&&error.message?error.message:'Unknown NWS forecast error';
+    renderNwsForecast();
+    renderCalendar();
+    var label=document.getElementById('currentConditionsLabel'); if(label) label.textContent='CURRENT CONDITIONS \u2022 MODEL GUIDANCE';
+    var intro=document.getElementById('hourlyPageIntro'); if(intro) intro.textContent='NWS forecast unavailable. Showing Open-Meteo guidance from the highest-resolution applicable model where available; it is not an official forecast.';
+    var liveNote=document.getElementById('hourlyLiveNote'); if(liveNote) liveNote.textContent='NWS forecast unavailable: '+nwsForecastError+'. The hourly data above is model guidance, not an official forecast.';
+    return null;
+  }
+}
 function setStatus(key, mode){
   var icon=document.getElementById('icon-'+key); var status=document.getElementById('status-'+key); if(!icon||!status) return;
   if(mode==='loading'){ icon.className='scan-icon loading'; icon.textContent='..'; status.textContent='Scanning'; status.style.color='#fbbf24'; }
@@ -830,23 +1726,23 @@ function updateAllAccumulation(){
   for(var i=0;i<map.length;i++){ var el=safeEl(map[i][0]); if(el) el.textContent=map[i][1].toFixed(1)+' in.'; }
   var n1=safeEl('accumNote'); if(n1) n1.textContent='Without GFS: '+noG.toFixed(1)+' in. for '+currentLoc.name+' (next 7 days).';
   var n2=safeEl('accumNote2'); if(n2) n2.textContent='Without GFS: '+noG.toFixed(1)+' in. (next 7 days).';
-  var n14=safeEl('accum14Note'); if(n14) n14.textContent='14-day storm check totals: ECMWF '+state14.euro.toFixed(1)+' in. GFS '+state14.gfs.toFixed(1)+' in. ICON '+state14.icon.toFixed(1)+' in. — see Timeline / Calendar for which days.';
+  var n14=safeEl('accum14Note'); if(n14) n14.textContent='14-day storm check totals: ECMWF '+state14.euro.toFixed(1)+' in. GFS '+state14.gfs.toFixed(1)+' in. ICON '+state14.icon.toFixed(1)+' in. — see Calendar for which days.';
   updateSelectedModel(); updateFutureOverview();
 }
 function updateAverage(){
   var e=state.euro,g=state.gfs,ic=state.icon; var vals=[e,g,ic]; var avg=(e+g+ic)/3; var noG=(e+ic)/2; var spread=Math.max.apply(null,vals)-Math.min.apply(null,vals); var conf=Math.max(5,Math.min(95,100-spread*8));
-  var el; el=safeEl('avgBig'); if(el) el.textContent=avg.toFixed(1)+' in.';
-  el=safeEl('avgDetail'); if(el) el.textContent='('+e.toFixed(1)+' + '+g.toFixed(1)+' + '+ic.toFixed(1)+') / 3 = '+avg.toFixed(1)+' in. for '+currentLoc.name+' — next 7 days';
-  el=safeEl('avgNoGFS'); if(el) el.innerHTML='Without GFS: <b>'+noG.toFixed(1)+' in.</b>';
+  var likely=median(vals);
+  var el; el=safeEl('avgBig'); if(el) el.textContent=likely.toFixed(1)+' in.';
+  el=safeEl('avgDetail'); if(el) el.textContent='Most likely estimate (median of ECMWF '+e.toFixed(1)+', GFS '+g.toFixed(1)+', and ICON '+ic.toFixed(1)+') for '+currentLoc.name+' — next 7 days';
   el=safeEl('avgConfidence'); if(el) el.textContent='Confidence: '+Math.round(conf)+' percent. Range '+spread.toFixed(1)+' in. '+(spread<2?'Models are in agreement.':'Models differ.');
   el=safeEl('avgVerdict'); if(el) el.textContent=spread<2?'Assessment: Models are in agreement. The average is reliable.':g>e*3?'Assessment: GFS is substantially higher than the other models. The value without GFS is more representative.':'Assessment: Models are approaching agreement.';
   el=safeEl('stormHeadline'); if(el) el.textContent='GFS '+g.toFixed(1)+' in. compared with ECMWF '+e.toFixed(1)+' in. — next 7 days';
-  el=safeEl('stormSub'); if(el) el.textContent='Current scan for '+currentLoc.name+': GFS '+g.toFixed(1)+' in. ECMWF '+e.toFixed(1)+' in. ICON '+ic.toFixed(1)+' in. Average '+avg.toFixed(1)+' in. — next 7 days. 14-day totals in Timeline / Calendar.';
+  el=safeEl('stormSub'); if(el) el.textContent='Current scan for '+currentLoc.name+': GFS '+g.toFixed(1)+' in. ECMWF '+e.toFixed(1)+' in. ICON '+ic.toFixed(1)+' in. Average '+avg.toFixed(1)+' in. — next 7 days. 14-day totals in Calendar.';
   el=safeEl('modelsAvgText'); if(el) el.textContent='Average next 7 days: '+avg.toFixed(1)+' in. Without GFS: '+noG.toFixed(1)+' in. Range: '+spread.toFixed(1)+' in.';
   el=safeEl('modelsVerdict'); if(el) el.textContent=spread<2?'Assessment: Models are in agreement. Confidence is high.':'Assessment: Models differ. Confidence is low.';
   el=safeEl('barAvg'); if(el) el.style.width=Math.min(100,avg*8+10)+'%';
   el=safeEl('chipTrust'); if(el) el.textContent='Confidence: '+Math.round(conf)+' percent';
-  el=safeEl('alertBox'); if(el) el.innerHTML='<b>Model comparison for '+currentLoc.name+' — next 7 days:</b> GFS '+g.toFixed(1)+' in., ECMWF '+e.toFixed(1)+' in., ICON '+ic.toFixed(1)+' in. Average '+avg.toFixed(1)+' in. 14-day storm potential is in Timeline / Calendar.';
+  el=safeEl('alertBox'); if(el) el.innerHTML='<b>Model comparison for '+currentLoc.name+' — next 7 days:</b> GFS '+g.toFixed(1)+' in., ECMWF '+e.toFixed(1)+' in., ICON '+ic.toFixed(1)+' in. Average '+avg.toFixed(1)+' in. 14-day storm potential is in Calendar.';
   updateAllAccumulation(); calcLive(); updateFutureOverview();
 }
 function calcLive(){
@@ -875,6 +1771,12 @@ function resetToLive(btn){
 var scanning=false;
 async function runScanner(btn){
   if(scanning) return; scanning=true;
+  bestMatchSnowData={}; bestMatchSnowStatus='loading'; bestMatchSnowError='';
+  renderCalendar(); renderTenday();
+  hourlySnowRequest++;
+  hourlySnowStatus='pending';
+  hourlyData.forEach(function(hour){delete hour.modelSnow;});
+  renderSnowHourlyGraph();
   var rescanBtn = btn || document.getElementById('rescanBtn');
   setBtnLoading(rescanBtn, 'rescanBtnText', 'Scanning...', true); setStatusLine('rescanStatus','Scan started for '+currentLoc.name+'. Checking models one at a time.', 'loading');
   var ht=safeEl('headerTime'); if(ht) ht.textContent=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -883,8 +1785,12 @@ async function runScanner(btn){
   var gStart=isoDate(gRange.start), gEnd=isoDate(gRange.end);
   var sStart=isoDate(sRange.start), sEnd=isoDate(sRange.end);
   initEmptyData();
+  ensembleSnowData={};
+  ensembleSnowStatus='loading';
+  ensembleSnowError='';
+  updateSnowChanceStatus();
   // ECMWF - fetch 14-day range once, split into 7-day graph + 14-day storm
-  setStatus('ecmwf','loading'); setProgress(0,4,'Step 1 of 4: ECMWF'); setStatusLine('rescanStatus','Step 1 of 4: Checking ECMWF for '+currentLoc.name+'. Please wait.', 'loading');
+  setStatus('ecmwf','loading'); setProgress(0,5,'Step 1 of 5: ECMWF'); setStatusLine('rescanStatus','Step 1 of 5: Checking ECMWF for '+currentLoc.name+'. Please wait.', 'loading');
   try{
     var j1=await fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&daily=snowfall_sum&timezone=auto&start_date='+sStart+'&end_date='+sEnd+'&models=ecmwf_ifs',6000);
     var tot7=0, tot14=0;
@@ -899,10 +1805,10 @@ async function runScanner(btn){
     var b1=safeEl('bullet-ecmwf'); if(b1) b1.textContent='ECMWF: '+tot7.toFixed(1)+' in. next 7 days, '+tot14.toFixed(1)+' in. next 14 days.';
     setStatus('ecmwf','done');
     var s1=safeEl('accumECMWFStatus'); if(s1) s1.textContent='Live'; var s1b=safeEl('radarAccumECMWFStatus'); if(s1b) s1b.textContent='Live'; var roS1=safeEl('roEuroStatus'); if(roS1) roS1.textContent='Live';
-    renderGraph(); renderTimeline(); renderCalendar(); renderTenday(); updateStormHighlight();
+    renderGraph(); renderCalendar(); renderTenday(); updateStormHighlight();
   }catch(e){ var re=safeEl('result-ecmwf'); if(re) re.textContent='ECMWF: Unavailable. Saved value retained.'; var be=safeEl('bullet-ecmwf'); if(be) be.textContent='ECMWF: Saved value (live data unavailable)'; setStatus('ecmwf','fail'); }
-  setProgress(1,4,'ECMWF complete. GFS next.'); updateAverage();
-  setStatus('gfs','loading'); setStatusLine('rescanStatus','Step 2 of 4: Checking GFS for '+currentLoc.name+'. Please wait.', 'loading');
+  setProgress(1,5,'ECMWF complete. GFS next.'); updateAverage();
+  setStatus('gfs','loading'); setStatusLine('rescanStatus','Step 2 of 5: Checking GFS for '+currentLoc.name+'. Please wait.', 'loading');
   try{
     var j2=await fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&daily=snowfall_sum&timezone=auto&start_date='+sStart+'&end_date='+sEnd+'&models=gfs_seamless',6000);
     var tot7b=0, tot14b=0;
@@ -917,10 +1823,10 @@ async function runScanner(btn){
     var b2=safeEl('bullet-gfs'); if(b2) b2.textContent='GFS: '+tot7b.toFixed(1)+' in. next 7 days, '+tot14b.toFixed(1)+' in. next 14 days.';
     setStatus('gfs','done');
     var s2=safeEl('accumGFSStatus'); if(s2) s2.textContent='Live'; var s2b=safeEl('radarAccumGFSStatus'); if(s2b) s2b.textContent='Live'; var roS2=safeEl('roGFSStatus'); if(roS2) roS2.textContent='Live';
-    renderGraph(); renderTimeline(); renderCalendar(); renderTenday(); updateStormHighlight();
+    renderGraph(); renderCalendar(); renderTenday(); updateStormHighlight();
   }catch(e){ var rg=safeEl('result-gfs'); if(rg) rg.textContent='GFS: Unavailable. Saved value retained.'; var bg=safeEl('bullet-gfs'); if(bg) bg.textContent='GFS: Saved value (live data unavailable)'; setStatus('gfs','fail'); }
-  setProgress(2,4,'GFS complete. ICON next.'); updateAverage();
-  setStatus('icon','loading'); setStatusLine('rescanStatus','Step 3 of 4: Checking ICON for '+currentLoc.name+'. Please wait.', 'loading');
+  setProgress(2,5,'GFS complete. ICON next.'); updateAverage();
+  setStatus('icon','loading'); setStatusLine('rescanStatus','Step 3 of 5: Checking ICON for '+currentLoc.name+'. Please wait.', 'loading');
   try{
     var j3=await fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&daily=snowfall_sum&timezone=auto&start_date='+sStart+'&end_date='+sEnd+'&models=icon_seamless',6000);
     var tot7c=0, tot14c=0;
@@ -935,67 +1841,109 @@ async function runScanner(btn){
     var b3=safeEl('bullet-icon'); if(b3) b3.textContent='ICON: '+tot7c.toFixed(1)+' in. next 7 days, '+tot14c.toFixed(1)+' in. next 14 days.';
     setStatus('icon','done');
     var s3=safeEl('accumICONStatus'); if(s3) s3.textContent='Live'; var s3b=safeEl('radarAccumICONStatus'); if(s3b) s3b.textContent='Live'; var roS3=safeEl('roICONStatus'); if(roS3) roS3.textContent='Live';
-    renderGraph(); renderTimeline(); renderCalendar(); renderTenday(); updateStormHighlight();
+    renderGraph(); renderCalendar(); renderTenday(); updateStormHighlight();
   }catch(e){ var ri=safeEl('result-icon'); if(ri) ri.textContent='ICON: Unavailable. Saved value retained.'; var bi=safeEl('bullet-icon'); if(bi) bi.textContent='ICON: Saved value (live data unavailable)'; setStatus('icon','fail'); }
-  setProgress(3,4,'ICON complete. Current weather next.'); updateAverage();
-  setStatus('current','loading'); setStatusLine('rescanStatus','Step 4 of 4: Checking current weather and hourly forecast for '+currentLoc.name+'. Please wait.', 'loading');
+  setProgress(3,5,'ICON complete. Current weather next.'); updateAverage();
+  setStatus('current','loading'); setStatusLine('rescanStatus','Step 4 of 5: Checking current weather, hourly forecast, and U.S. NWS data for '+currentLoc.name+'. Please wait.', 'loading');
   try{
-    var j4=await fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,precipitation_probability,snowfall,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,snowfall_sum&timezone=auto&forecast_days=3&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch',5000);
+    var j4=await fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,precipitation_probability,snowfall,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,snowfall_sum&timezone=auto&forecast_days=16&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch',7000);
+    bestMatchSnowData={};
+    if(j4.daily&&Array.isArray(j4.daily.time)&&Array.isArray(j4.daily.snowfall_sum)){
+      j4.daily.time.forEach(function(dateStr,index){
+        var amountIn=snowfallToInches(j4.daily.snowfall_sum[index],j4.daily_units&&j4.daily_units.snowfall_sum);
+        if(Number.isFinite(amountIn)) bestMatchSnowData[dateStr]=amountIn;
+      });
+    }
+    bestMatchSnowStatus=Object.keys(bestMatchSnowData).length?'ready':'error';
+    bestMatchSnowError=bestMatchSnowStatus==='error'?'No numeric daily snowfall values were returned in a supported unit ('+((j4.daily_units&&j4.daily_units.snowfall_sum)||'unknown')+').':'';
+    renderCalendar();
     var cur=j4.current;
     var ct=safeEl('curTemp'); if(ct) ct.textContent=Math.round(cur.temperature_2m)+'\u00B0';
     var cc=safeEl('curCond'); if(cc) cc.textContent=cText(cur.weather_code);
     var cf=safeEl('curFeels'); if(cf) cf.textContent=Math.round(cur.apparent_temperature)+'\u00B0';
     var snowNow=false;
     if(j4.hourly && j4.hourly.snowfall){ for(var si=0;si<Math.min(3,j4.hourly.snowfall.length);si++){ if(j4.hourly.snowfall[si]>0) snowNow=true; } }
-    updateWeatherMode(cur.weather_code,cur.temperature_2m,snowNow);
+    updateWeatherMode(cur.weather_code,cur.temperature_2m,snowNow,cur.is_day);
     var rc=safeEl('result-current'); if(rc) rc.textContent='Current weather for '+currentLoc.name+': '+Math.round(cur.temperature_2m)+'\u00B0, '+cText(cur.weather_code)+'. Feels like '+Math.round(cur.apparent_temperature)+'\u00B0. Wind '+Math.round(cur.wind_speed_10m)+' mph. Humidity '+cur.relative_humidity_2m+' percent.';
     var ut=safeEl('updatedText'); if(ut) ut.textContent='Scan complete for '+currentLoc.name+': '+new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
     if(j4.hourly && j4.hourly.time){
       var baseDate=new Date(j4.hourly.time[0]); var newHourly=[];
-      for(var hi=0; hi<Math.min(48, j4.hourly.time.length); hi++){ var ht=new Date(j4.hourly.time[hi]); var isTomH = ht.getDate()!==baseDate.getDate(); newHourly.push({time:ht, temp:j4.hourly.temperature_2m[hi], code:j4.hourly.weather_code[hi], isDay:j4.hourly.is_day[hi], prob:j4.hourly.precipitation_probability[hi]||0, snow:j4.hourly.snowfall[hi]||0, isTomorrow:isTomH}); }
-      hourlyData=newHourly; renderHourly();
+      for(var hi=0; hi<Math.min(48, j4.hourly.time.length); hi++){ var ht=new Date(j4.hourly.time[hi]); var isTomH = ht.getDate()!==baseDate.getDate(); newHourly.push({time:ht, timeKey:j4.hourly.time[hi], temp:j4.hourly.temperature_2m[hi], code:j4.hourly.weather_code[hi], isDay:j4.hourly.is_day[hi], prob:j4.hourly.precipitation_probability[hi]||0, snow:j4.hourly.snowfall[hi]||0, isTomorrow:isTomH}); }
+      hourlyData=newHourly; renderHourly(); scanHourlySnowModels(LAT,LON);
       var hn=safeEl('hourlyLiveNote'); if(hn) hn.textContent='Live 48-hour forecast updated for '+currentLoc.name+'.';
     }
     setStatus('current','done');
-  }catch(e){ var rc2=safeEl('result-current'); if(rc2) rc2.textContent='Current weather: Unavailable. Saved value retained.'; setStatus('current','fail'); renderHourly(); }
-  setProgress(4,4,'Scan complete'); updateAverage(); renderGraph(); renderTimeline(); renderCalendar(); renderTenday(); updateFutureOverview('live'); updateStormHighlight();
+  }catch(e){ bestMatchSnowStatus='error'; bestMatchSnowError=e&&e.message?e.message:'Open-Meteo request failed'; renderCalendar(); hourlySnowStatus='fail'; renderSnowHourlyGraph(); var rc2=safeEl('result-current'); if(rc2) rc2.textContent='Current weather: Unavailable. Saved value retained.'; setStatus('current','fail'); renderHourly(); }
+  if((currentLoc.country_code||'').toUpperCase()==='US'){
+    await loadNwsForecast(LAT,LON);
+  }else{
+    renderNwsForecast();
+    var currentSourceLabel=safeEl('currentConditionsLabel'); if(currentSourceLabel) currentSourceLabel.textContent='CURRENT CONDITIONS \u2022 MODEL GUIDANCE';
+    var hourlySourceNote=safeEl('hourlyPageIntro'); if(hourlySourceNote) hourlySourceNote.textContent="Open-Meteo automatically selects the highest-resolution applicable model for this location; hourly snowfall remains model guidance.";
+  }
+  setProgress(4,5,'Weather forecast complete. Ensemble snow chance next.');
+  setStatusLine('rescanStatus','Step 5 of 5: Checking snowfall ensembles for '+currentLoc.name+'. Please wait.', 'loading');
+  await scanEnsembleSnowChance(LAT,LON);
+  setProgress(5,5,'Scan complete'); updateAverage(); renderGraph(); renderCalendar(); renderTenday(); updateFutureOverview('live'); updateStormHighlight();
   setBtnLoading(rescanBtn, 'rescanBtnText', '', false); var txt=document.getElementById('rescanBtnText'); if(txt) txt.textContent='Rescan Models';
-  setStatusLine('rescanStatus','Scan complete for '+currentLoc.name+'. All models checked. Timeline / Calendar updated for next 14 days.', 'done');
+  setStatusLine('rescanStatus','Scan complete for '+currentLoc.name+'. Calendar updated for the next 14 days.'+(ensembleSnowStatus==='ready'?' Ensemble chance updated.':' Ensemble chance unavailable; no percentage was estimated.'), ensembleSnowStatus==='ready'?'done':'error');
   var la=safeEl('liveAlert'); if(la) la.textContent='Scan complete.';
   scanning=false;
-  fetchNWSAlerts(false);
+  fetchWeatherAlerts(false);
   renderSavedAreas();
 }
 var savedAreas=[];
-var nwsAlerts=[];
+var activeWeatherAlerts=[];
+var weatherAlertRequest=0;
+var meteoAlarmRegionsPromise=null;
 
 function loadSavedAreas(){
   try{
     var saved=JSON.parse(localStorage.getItem('snowAreas')||'null');
-    if(Array.isArray(saved)) savedAreas=saved;
+    if(Array.isArray(saved)){
+      savedAreas=saved.filter(function(area){
+        return !(area&&area.key==='waukesha'&&area.name==='Waukesha'&&area.state==='Wisconsin'&&Number(area.lat)===42.97&&Number(area.lon)===-88.23);
+      });
+      if(savedAreas.length!==saved.length) saveSavedAreas();
+    }
   }catch(e){ savedAreas=[]; }
-  if(savedAreas.length===0){
-    savedAreas=[{name:'Waukesha',state:'Wisconsin',lat:42.97,lon:-88.23,key:'waukesha'}];
-  }
   renderSavedAreas();
 }
 function saveSavedAreas(){
   try{ localStorage.setItem('snowAreas',JSON.stringify(savedAreas)); }catch(e){}
 }
 function addCurrentArea(){
-  var duplicate=savedAreas.some(function(a){ return Math.abs(a.lat-currentLoc.lat)<0.01 && Math.abs(a.lon-currentLoc.lon)<0.01; });
-  if(duplicate){ setStatusLine('locStatus',currentLoc.name+' is already in My Areas.','done'); return; }
-  savedAreas.push({name:currentLoc.name,state:currentLoc.state||'',lat:currentLoc.lat,lon:currentLoc.lon,key:'area'+Date.now()});
+  addAreaToMyAreas(currentLoc);
+}
+function addSearchResultToAreas(result){
+  addAreaToMyAreas({
+    name:result.name,
+    state:result.admin1||'',
+    country:result.country||'',
+    country_code:result.country_code||'',
+    lat:result.latitude,
+    lon:result.longitude
+  });
+}
+function addAreaToMyAreas(area){
+  var lat=Number(area.lat), lon=Number(area.lon), name=String(area.name||'').trim();
+  if(!name||!Number.isFinite(lat)||!Number.isFinite(lon)){
+    setStatusLine('locStatus','Could not save this location. Search for it again and try once more.','error');
+    return;
+  }
+  var duplicate=savedAreas.some(function(a){ return Math.abs(a.lat-lat)<0.01 && Math.abs(a.lon-lon)<0.01; });
+  if(duplicate){ setStatusLine('locStatus',name+' is already in My Areas.','done'); return; }
+  savedAreas.push({name:name,state:area.state||'',country:area.country||'',country_code:(area.country_code||'').toUpperCase(),lat:lat,lon:lon,key:'area'+Date.now()});
   saveSavedAreas(); renderSavedAreas();
-  setStatusLine('locStatus',currentLoc.name+' added to My Areas.','done');
+  setStatusLine('locStatus',name+' added to My Areas.','done');
 }
 function removeSavedArea(key){
   savedAreas=savedAreas.filter(function(a){return a.key!==key;});
   saveSavedAreas(); renderSavedAreas();
 }
 function chooseSavedArea(area){
-  currentLoc={name:area.name,state:area.state||'',lat:area.lat,lon:area.lon,key:area.key}; saveLoc(); updateLocUI();
-  setStatusLine('locStatus','Location set to '+area.name+'. Rescanning.','done'); runScanner(document.getElementById('rescanBtn'));
+  currentLoc={name:area.name,state:area.state||'',country:area.country||'',country_code:(area.country_code||'').toUpperCase(),lat:area.lat,lon:area.lon,key:area.key}; saveLoc(); updateLocUI();
+  setStatusLine('locStatus','Location set to '+area.name+'. Rescanning.','done'); showTab('page-now'); runScanner(document.getElementById('rescanBtn'));
 }
 function renderSavedAreas(){
   var grid=document.getElementById('areaGrid'); if(!grid) return;
@@ -1004,7 +1952,7 @@ function renderSavedAreas(){
   savedAreas.forEach(function(area){
     var active=Math.abs(area.lat-currentLoc.lat)<0.01 && Math.abs(area.lon-currentLoc.lon)<0.01?' active':'';
     html+='<div class="area-item'+active+'" onclick="chooseSavedArea(savedAreas.find(function(a){return a.key===\''+area.key+'\'}))">'+
-      '<b>'+escapeHTML(area.name)+(area.state?', '+escapeHTML(area.state):'')+'</b>'+
+      '<b><span class="area-icon" aria-hidden="true">⌛</span>'+escapeHTML(area.name)+(area.state?', '+escapeHTML(area.state):'')+'</b>'+
       '<span class="area-status" data-area-status="'+area.key+'">Checking conditions...</span>'+
       '<span>'+area.lat.toFixed(2)+'\u00B0, '+area.lon.toFixed(2)+'\u00B0</span>'+
       '<button type="button" class="mini-btn" style="margin-top:8px" onclick="event.stopPropagation();removeSavedArea(\''+area.key+'\')">Remove</button></div>';
@@ -1013,80 +1961,414 @@ function renderSavedAreas(){
   savedAreas.forEach(updateSavedAreaStatus);
 }
 function updateSavedAreaStatus(area){
-  var url='https://api.open-meteo.com/v1/forecast?latitude='+area.lat+'&longitude='+area.lon+'&current=temperature_2m,weather_code&hourly=snowfall,precipitation&timezone=auto&forecast_days=1&temperature_unit=fahrenheit&precipitation_unit=inch';
+  var url='https://api.open-meteo.com/v1/forecast?latitude='+area.lat+'&longitude='+area.lon+'&current=temperature_2m,weather_code,is_day&hourly=snowfall,precipitation&timezone=auto&forecast_days=1&temperature_unit=fahrenheit&precipitation_unit=inch';
   fetch(url).then(function(r){return r.json();}).then(function(j){
     var el=document.querySelector('[data-area-status="'+area.key+'"]'); if(!el) return;
     var cur=j.current||{}; var code=cur.weather_code;
     var snow=(j.hourly&&j.hourly.snowfall)?j.hourly.snowfall.slice(0,3).reduce(function(a,b){return a+(b||0);},0):0;
     var precipitation=(j.hourly&&j.hourly.precipitation)?j.hourly.precipitation.slice(0,3).reduce(function(a,b){return a+(b||0);},0):0;
-    var status=snow>0||code===71||code===73||code===75||code===77||code===85||code===86?'SNOW NOW':
-      precipitation>0.02||code===61||code===63||code===65||code===80||code===81||code===82?'RAIN NOW':
-      code===0?'SUNNY / CLEAR':
-      code===1||code===2?'PARTLY SUNNY':'CLOUDY';
+    var snowing=snow>0||[71,73,75,77,85,86].indexOf(code)>=0;
+    var storming=[95,96,99].indexOf(code)>=0;
+    var raining=precipitation>0.02||[51,53,55,56,57,61,63,65,66,67,80,81,82].indexOf(code)>=0;
+    var isDay=cur.is_day===1;
+    var conditionClass,icon,status;
+    if(snowing){conditionClass='snowy';icon='❄️';status='SNOW NOW';}
+    else if(storming){conditionClass='storm';icon='🌩️';status='STORM';}
+    else if(raining){conditionClass='rain';icon='🌧️';status='RAIN NOW';}
+    else if(!isDay&&(code===0||code===1||code===2)){conditionClass='night';icon='🌙';status='NIGHT';}
+    else if(code===0){conditionClass='sunny';icon='☀️';status='SUNNY / CLEAR';}
+    else if(code===1||code===2){conditionClass='sunny';icon='🌤️';status='PARTLY CLOUDY';}
+    else{conditionClass='cloudy';icon='☁️';status='CLOUDY';}
+    var item=el.parentElement;
+    item.classList.remove('sunny','night','cloudy','rain','snowy','storm','unavailable');
+    item.classList.add(conditionClass);
+    var iconEl=item.querySelector('.area-icon'); if(iconEl) iconEl.textContent=icon;
     el.textContent=status+' • '+Math.round(cur.temperature_2m||0)+'\u00B0';
   }).catch(function(){
-    var el=document.querySelector('[data-area-status="'+area.key+'"]'); if(el) el.textContent='Conditions unavailable';
+    var el=document.querySelector('[data-area-status="'+area.key+'"]'); if(!el) return;
+    el.textContent='Conditions unavailable';
+    var item=el.parentElement; item.classList.remove('sunny','night','cloudy','rain','snowy','storm'); item.classList.add('unavailable');
+    var iconEl=item.querySelector('.area-icon'); if(iconEl) iconEl.textContent='⚠️';
   });
 }
-function updateWeatherMode(code,temp,snowNow){
+function updateWeatherMode(code,temp,snowNow,isDay){
   var card=document.getElementById('weatherModeCard'); if(!card) return;
   var icon=document.getElementById('weatherModeIcon'); var title=document.getElementById('weatherModeTitle'); var text=document.getElementById('weatherModeText');
-  card.className='weather-mode';
+  card.className='card weather-mode';
   var isSnow=snowNow||code===71||code===73||code===75||code===77||code===85||code===86;
   var isRain=code===51||code===53||code===55||code===61||code===63||code===65||code===66||code===67||code===80||code===81||code===82||code===95;
-  var isSunny=code===0||code===1;
+  var isNight=isDay===0||isDay===false;
+  var isSunny=code===0||code===1||code===2;
   if(isSnow){ card.classList.add('snow'); if(icon) icon.textContent='❄️'; if(title) title.textContent='Snow ongoing'; if(text) text.textContent= Math.round(temp)+'\u00B0 in '+currentLoc.name+' \u2022 Snow or snow showers are active.'; }
   else if(isRain){ card.classList.add('rain'); if(icon) icon.textContent='🌧️'; if(title) title.textContent='Rain ongoing'; if(text) text.textContent= Math.round(temp)+'\u00B0 in '+currentLoc.name+' \u2022 Rain or wet weather is active.'; }
-  else if(isSunny){ card.classList.add('sunny'); if(icon) icon.textContent='☀️'; if(title) title.textContent='Sunny / clear'; if(text) text.textContent=Math.round(temp)+'\u00B0 in '+currentLoc.name+' \u2022 Fair weather is active.'; }
+  else if(isSunny&&isNight){ card.classList.add('night'); if(icon) icon.textContent='🌙'; if(title) title.textContent=code===0?'Clear tonight':'Partly cloudy tonight'; if(text) text.textContent=Math.round(temp)+'\u00B0 in '+currentLoc.name+' \u2022 Nighttime conditions.'; }
+  else if(isSunny){ card.classList.add('sunny'); if(icon) icon.textContent=code===0?'☀️':'🌤️'; if(title) title.textContent=code===0?'Sunny / clear':'Partly cloudy'; if(text) text.textContent=Math.round(temp)+'\u00B0 in '+currentLoc.name+' \u2022 Fair weather is active.'; }
   else { card.classList.add('cloudy'); if(icon) icon.textContent='☁️'; if(title) title.textContent='Cloudy / fair'; if(text) text.textContent=Math.round(temp)+'\u00B0 in '+currentLoc.name+' \u2022 No snow or rain is currently reported.'; }
 }
-function winterAlertMatch(alert){
-  var text=(alert.event||' '+alert.headline||'').toLowerCase();
-  return /winter storm|blizzard|winter weather|ice storm|snow squall|freezing rain|hard freeze|frost advisory/.test(text);
+function localizedAlertText(value){
+  if(typeof value==='string') return value;
+  if(value && typeof value==='object'){
+    if(typeof value.en==='string') return value.en;
+    var keys=Object.keys(value);
+    for(var i=0;i<keys.length;i++) if(typeof value[keys[i]]==='string') return value[keys[i]];
+  }
+  return '';
 }
-async function fetchNWSAlerts(force){
-  var card=document.getElementById('nwsAlertsCard'); var summary=document.getElementById('nwsAlertsSummary'); var list=document.getElementById('nwsAlertsList');
-  if(summary) summary.textContent='Checking official NWS alerts for '+currentLoc.name+'...';
-  if(card) card.classList.remove('has-alert');
-  try{
-    var response=await fetch('https://api.weather.gov/alerts/active?point='+currentLoc.lat+','+currentLoc.lon,{headers:{Accept:'application/geo+json','User-Agent':'Snow-It-All weather app (student project)'}});
-    if(!response.ok) throw new Error('NWS returned '+response.status);
-    var data=await response.json();
-    var features=(data.features||[]).filter(function(f){return f.properties && (f.properties.status==='Actual'||!f.properties.status);});
-    var now=Date.now();
-    nwsAlerts=features.map(function(f){return f.properties;}).filter(function(a){
-      if(!a) return false;
-      var expires=a.ends||a.expires;
-      return !expires || new Date(expires).getTime()>now;
+function winterAlertMatch(alert){
+  var text=[alert.event,localizedAlertText(alert.name),localizedAlertText(alert.headline),localizedAlertText(alert.description)].join(' ').toLowerCase();
+  return /winter storm|blizzard|winter weather|cold weather warning|ice storm|snow squall|snowfall|freezing rain|hard freeze|frost advisory|snow warning/.test(text);
+}
+function pointInAlertRing(ring,lon,lat){
+  if(!Array.isArray(ring)||ring.length<4) return false;
+  var inside=false;
+  for(var i=0,j=ring.length-1;i<ring.length;j=i++){
+    var xi=Number(ring[i][0]), yi=Number(ring[i][1]);
+    var xj=Number(ring[j][0]), yj=Number(ring[j][1]);
+    if(!Number.isFinite(xi)||!Number.isFinite(yi)||!Number.isFinite(xj)||!Number.isFinite(yj)) return false;
+    var cross=(lon-xi)*(yj-yi)-(lat-yi)*(xj-xi);
+    if(Math.abs(cross)<1e-10&&lon>=Math.min(xi,xj)&&lon<=Math.max(xi,xj)&&lat>=Math.min(yi,yj)&&lat<=Math.max(yi,yj)) return true;
+    if((yi>lat)!==(yj>lat)&&lon<(xj-xi)*(lat-yi)/(yj-yi)+xi) inside=!inside;
+  }
+  return inside;
+}
+function pointInWeatherAlertGeometry(geometry,lon,lat){
+  if(!geometry||!Array.isArray(geometry.coordinates)) return false;
+  var polygons=geometry.type==='Polygon'?[geometry.coordinates]:geometry.type==='MultiPolygon'?geometry.coordinates:[];
+  return polygons.some(function(rings){
+    if(!Array.isArray(rings)||!rings.length||!pointInAlertRing(rings[0],lon,lat)) return false;
+    return !rings.slice(1).some(function(hole){return pointInAlertRing(hole,lon,lat);});
+  });
+}
+async function fetchCanadaWeatherAlerts(lat,lon){
+  var delta=0.01;
+  var bbox=[lon-delta,lat-delta,lon+delta,lat+delta].map(function(value){return Number(value.toFixed(5));}).join(',');
+  var url='https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=1000&bbox='+encodeURIComponent(bbox);
+  var response=await fetch(url);
+  if(!response.ok) throw new Error('Environment Canada returned '+response.status);
+  var data=await response.json();
+  if(!data||!Array.isArray(data.features)) throw new Error('Environment Canada returned invalid alert data');
+  var now=Date.now();
+  return data.features.filter(function(feature){
+    if(!feature||!feature.properties) return false;
+    var properties=feature.properties;
+    var status=String(properties.status_en||'').toLowerCase();
+    if(status&&status!=='issued'&&status!=='active') return false;
+    var expiry=Date.parse(properties.expiration_datetime||properties.event_end_datetime||properties.validity_datetime||'');
+    if(Number.isFinite(expiry)&&expiry<=now) return false;
+    return pointInWeatherAlertGeometry(feature.geometry,lon,lat);
+  }).map(function(feature){
+    var properties=feature.properties;
+    return {
+      event:properties.alert_name_en||properties.alert_type||'Weather alert',
+      headline:properties.feature_name_en||'',
+      description:properties.alert_text_en||'',
+      starts:properties.publication_datetime||'',
+      ends:properties.expiration_datetime||properties.event_end_datetime||properties.validity_datetime||'',
+      province:properties.province||''
+    };
+  });
+}
+function marineAlertMatch(alert){
+  var text=[localizedAlertText(alert.name),alert._areaName,localizedAlertText(alert.headline),localizedAlertText(alert.description)].join(' ').toLowerCase();
+  return /\bmarine (forecast|warning|conditions?)\b|\bcrew and vessel\b|\b(at|to) sea\b|\boffshore\b|\bhigh seas\b|\bsea areas?\b/.test(text);
+}
+function pointWithinAlertBounds(bounds,lat,lon){
+  return Array.isArray(bounds)&&bounds.length===2&&Array.isArray(bounds[0])&&Array.isArray(bounds[1])&&
+    Number.isFinite(Number(bounds[0][0]))&&Number.isFinite(Number(bounds[0][1]))&&
+    Number.isFinite(Number(bounds[1][0]))&&Number.isFinite(Number(bounds[1][1]))&&
+    lon>=Number(bounds[0][0])&&lon<=Number(bounds[1][0])&&
+    lat>=Number(bounds[0][1])&&lat<=Number(bounds[1][1]);
+}
+async function loadMeteoAlarmRegions(){
+  if(!meteoAlarmRegionsPromise){
+    meteoAlarmRegionsPromise=fetch('https://visservice.meteoalarm.org/api/v1/regions?language=en')
+      .then(function(response){
+        if(!response.ok) throw new Error('MeteoAlarm region lookup returned '+response.status);
+        return response.json();
+      })
+      .then(function(data){
+        if(!data||!Array.isArray(data.regions)) throw new Error('MeteoAlarm returned an invalid region list');
+        return data.regions;
+      })
+      .catch(function(error){ meteoAlarmRegionsPromise=null; throw error; });
+  }
+  return meteoAlarmRegionsPromise;
+}
+async function fetchMeteoAlarmAlerts(countryCode,lat,lon){
+  var regionCode=countryCode==='GB'?'UK':countryCode;
+  var regions=await loadMeteoAlarmRegions();
+  var region=regions.find(function(item){return item.code===regionCode;});
+  if(!region||!region.active||!pointWithinAlertBounds(region.bb,lat,lon)){
+    return {supported:false,alerts:[]};
+  }
+  var referenceDate=new Date().toISOString();
+  var hazardsUrl='https://visservice.meteoalarm.org/api/v1/stream-buffers/live/hazards/'+
+    encodeURIComponent(regionCode)+'?language=en&preset=now&referenceDate='+encodeURIComponent(referenceDate);
+  var hazardsResponse=await fetch(hazardsUrl);
+  if(!hazardsResponse.ok) throw new Error('MeteoAlarm warnings returned '+hazardsResponse.status);
+  var hazardData=await hazardsResponse.json();
+  if(!hazardData||!Array.isArray(hazardData.areas)||!Array.isArray(hazardData.hazards)){
+    throw new Error('MeteoAlarm returned invalid warning data');
+  }
+  var activeFeatureIds=Object.create(null);
+  hazardData.hazards.forEach(function(hazard){
+    if(hazard&&hazard.featureId) activeFeatureIds[hazard.featureId]=true;
+  });
+  var matchingAreas=Object.create(null);
+  hazardData.areas.forEach(function(area){
+    if(area&&area.featureId&&activeFeatureIds[area.featureId]&&pointWithinAlertBounds(area.bb,lat,lon)){
+      matchingAreas[area.featureId]=area;
+    }
+  });
+  var featureIds=Object.keys(matchingAreas);
+  var warningGroups=await Promise.all(featureIds.map(async function(featureId){
+    var warningUrl='https://visservice.meteoalarm.org/api/v1/stream-buffers/live/features/'+
+      encodeURIComponent(featureId)+'/warnings?language=en&preset=now&referenceDate='+encodeURIComponent(referenceDate);
+    var warningResponse=await fetch(warningUrl);
+    if(!warningResponse.ok) throw new Error('MeteoAlarm warning details returned '+warningResponse.status);
+    var warningData=await warningResponse.json();
+    if(!warningData||!Array.isArray(warningData.warnings)) throw new Error('MeteoAlarm returned invalid warning details');
+    return warningData.warnings.filter(function(warning){return warning&&typeof warning==='object';}).map(function(warning){
+      return Object.assign({},warning,{_areaName:matchingAreas[featureId].name||'Local warning area'});
     });
-    var winter=nwsAlerts.filter(winterAlertMatch);
-    if(card) card.classList.toggle('has-alert',nwsAlerts.length>0);
+  }));
+  var now=Date.now();
+  var allAlerts=[].concat.apply([],warningGroups).filter(function(alert){
+    var start=Date.parse(alert.startDate||alert.start||'');
+    var end=Date.parse(alert.endDate||alert.end||'');
+    return (!Number.isFinite(start)||start<=now)&&(!Number.isFinite(end)||end>now);
+  });
+  var alerts=allAlerts.filter(function(alert){return !marineAlertMatch(alert);});
+  return {supported:true,region:region,alerts:alerts,excludedMarineAlerts:allAlerts.length-alerts.length};
+}
+function showInternationalAlertFallback(message,agency){
+  var summary=document.getElementById('nwsAlertsSummary');
+  var list=document.getElementById('nwsAlertsList');
+  var chip=document.getElementById('chipAlert');
+  var agencyName=agency?agency.name:'WMO World Weather Information Service';
+  var agencyUrl=agency?agency.url:'https://worldweather.wmo.int/en/home.html';
+  if(summary) summary.textContent=message;
+  if(list) list.innerHTML='<p style="font-size:13px">A live warning feed for this location is not available in the app. Check the official local service: '+
+    '<a href="'+escapeHTML(agencyUrl)+'" target="_blank" rel="noopener">'+escapeHTML(agencyName)+'</a>.</p>';
+  if(chip) chip.textContent='Check '+agencyName;
+}
+async function fetchWeatherAlerts(force){
+  var requestId=++weatherAlertRequest;
+  var lat=Number(currentLoc.lat), lon=Number(currentLoc.lon), locationName=currentLoc.name;
+  var card=document.getElementById('nwsAlertsCard');
+  var summary=document.getElementById('nwsAlertsSummary');
+  var list=document.getElementById('nwsAlertsList');
+  var title=document.getElementById('weatherAlertsTitle');
+  var chip=document.getElementById('chipAlert');
+  var countryCode=(currentLoc.country_code||'').toUpperCase();
+  var agency=forecastAuthorityDirectory[countryCode];
+  var isCurrentRequest=function(){return requestId===weatherAlertRequest&&lat===Number(currentLoc.lat)&&lon===Number(currentLoc.lon);};
+  if(card) card.classList.remove('has-alert');
+  if(list) list.innerHTML='';
+  if(chip) chip.textContent='Checking alerts...';
+  activeWeatherAlerts=[];
+  if(countryCode==='US'){
+    if(title) title.textContent='NWS Active Alerts';
+    if(summary) summary.textContent='Checking official NWS alerts for '+locationName+'...';
+    try{
+      var response=await fetch('https://api.weather.gov/alerts/active?point='+lat+','+lon,{headers:{Accept:'application/geo+json','User-Agent':'Snow-It-All weather app (student project)'}});
+      if(!response.ok) throw new Error('NWS returned '+response.status);
+      var data=await response.json();
+      if(!isCurrentRequest()) return;
+      var features=(data.features||[]).filter(function(feature){
+        return feature.properties&&(feature.properties.status==='Actual'||!feature.properties.status);
+      });
+      var now=Date.now();
+      activeWeatherAlerts=features.map(function(feature){return feature.properties;}).filter(function(alert){
+        if(!alert) return false;
+        var expires=alert.ends||alert.expires;
+        return !expires||new Date(expires).getTime()>now;
+      });
+      var winter=activeWeatherAlerts.filter(winterAlertMatch);
+      if(card) card.classList.toggle('has-alert',activeWeatherAlerts.length>0);
+      if(summary){
+        summary.textContent=activeWeatherAlerts.length===0?'No active NWS alerts for '+locationName+'.':
+          activeWeatherAlerts.length+' active NWS alert'+(activeWeatherAlerts.length===1?'':'s')+' for '+locationName+
+          (winter.length?' • '+winter.length+' winter-related':'');
+      }
+      if(list){
+        if(activeWeatherAlerts.length===0){
+          list.innerHTML='<p style="font-size:13px">No watches, warnings, or advisories are currently active at this location.</p>';
+        }else{
+          var rank={Extreme:4,Severe:3,Moderate:2,Minor:1,Unknown:0};
+          activeWeatherAlerts.sort(function(a,b){return (rank[b.severity]||0)-(rank[a.severity]||0);});
+          list.innerHTML=activeWeatherAlerts.map(function(alert){
+            var ends=alert.ends||alert.expires;
+            var until=ends?' Until '+new Date(ends).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+            var winterClass=winterAlertMatch(alert)?' • Winter weather':'';
+            return '<div class="alert-item"><b>'+escapeHTML(alert.event||'Weather Alert')+' — '+escapeHTML(alert.severity||'Unknown')+winterClass+'</b>'+
+              '<p>'+escapeHTML(alert.headline||alert.description||'Active NWS alert')+'</p>'+
+              '<p style="color:#cbd5e1">'+until+'</p>'+
+              (alert.web?'<a class="btn btn-ghost" href="'+escapeHTML(alert.web)+'" target="_blank" rel="noopener">View on weather.gov</a>':'')+'</div>';
+          }).join('');
+        }
+      }
+      if(chip) chip.textContent=activeWeatherAlerts.length===0?'No active NWS alerts':activeWeatherAlerts.length+' active NWS alert'+(activeWeatherAlerts.length===1?'':'s');
+    }catch(error){
+      if(!isCurrentRequest()) return;
+      if(summary) summary.textContent='NWS alerts unavailable. Try refreshing or visit weather.gov.';
+      if(list) list.innerHTML='<p style="font-size:13px">The National Weather Service alert feed could not be reached.</p>';
+      if(chip) chip.textContent='NWS alerts unavailable';
+    }
+    return;
+  }
+  if(countryCode==='HK'){
+    if(title) title.textContent='Hong Kong Weather Warnings';
+    if(summary) summary.textContent='Checking official Hong Kong Observatory warnings for '+locationName+'...';
+    try{
+      var hkoResponse=await fetch('https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=warningInfo&lang=en');
+      if(!hkoResponse.ok) throw new Error('Hong Kong Observatory returned '+hkoResponse.status);
+      var hkoData=await hkoResponse.json();
+      if(!isCurrentRequest()) return;
+      if(!hkoData||typeof hkoData!=='object'||Array.isArray(hkoData)) throw new Error('Hong Kong Observatory returned invalid warning data');
+      activeWeatherAlerts=Object.keys(hkoData).map(function(code){
+        var warning=hkoData[code];
+        if(!warning||typeof warning!=='object'||Array.isArray(warning)) return null;
+        var action=String(warning.actionCode||'');
+        if(/cancel|withdraw|expire/i.test(action)) return null;
+        return {
+          code:code,
+          event:localizedAlertText(warning.name)||localizedAlertText(warning.title)||code,
+          headline:localizedAlertText(warning.headline)||localizedAlertText(warning.name)||localizedAlertText(warning.title)||code,
+          description:localizedAlertText(warning.contents)||localizedAlertText(warning.description)||localizedAlertText(warning.message),
+          starts:warning.issueTime||warning.startTime||'',
+          ends:warning.expireTime||warning.expirationTime||warning.endTime||''
+        };
+      }).filter(Boolean);
+      var hkoWinterCount=activeWeatherAlerts.filter(winterAlertMatch).length;
+      if(card) card.classList.toggle('has-alert',activeWeatherAlerts.length>0);
+      if(summary){
+        summary.textContent=activeWeatherAlerts.length===0?
+          'No active Hong Kong Observatory warnings for '+locationName+'.':
+          activeWeatherAlerts.length+' active Hong Kong Observatory warning'+(activeWeatherAlerts.length===1?'':'s')+' for '+locationName+
+            (hkoWinterCount?' • '+hkoWinterCount+' winter-related':'');
+      }
+      if(list){
+        if(activeWeatherAlerts.length===0){
+          list.innerHTML='<p style="font-size:13px">No weather warnings are currently in force. Source: '+
+            '<a href="https://www.hko.gov.hk/en/" target="_blank" rel="noopener">Hong Kong Observatory</a>.</p>';
+        }else{
+          list.innerHTML=activeWeatherAlerts.map(function(alert){
+            var valid=(alert.starts?'Issued '+new Date(alert.starts).toLocaleString():'')+
+              (alert.starts&&alert.ends?' · ':'')+(alert.ends?'Until '+new Date(alert.ends).toLocaleString():'');
+            return '<div class="alert-item"><b>'+escapeHTML(alert.event||'Weather warning')+
+              (winterAlertMatch(alert)?' • Winter weather':'')+'</b>'+
+              (alert.description?'<p>'+escapeHTML(alert.description)+'</p>':'')+
+              (valid?'<p style="color:#cbd5e1">'+escapeHTML(valid)+'</p>':'')+
+              '<a class="btn btn-ghost" href="https://www.hko.gov.hk/en/" target="_blank" rel="noopener">View on Hong Kong Observatory</a></div>';
+          }).join('');
+        }
+      }
+      if(chip) chip.textContent=activeWeatherAlerts.length===0?'No active Hong Kong warnings':
+        activeWeatherAlerts.length+' active HKO warning'+(activeWeatherAlerts.length===1?'':'s');
+    }catch(error){
+      if(!isCurrentRequest()) return;
+      if(summary) summary.textContent='Hong Kong warning data is unavailable. Check the Hong Kong Observatory directly.';
+      if(list) list.innerHTML='<p style="font-size:13px">The official warning feed could not be reached. '+
+        '<a href="https://www.hko.gov.hk/en/" target="_blank" rel="noopener">Open Hong Kong Observatory</a>.</p>';
+      if(chip) chip.textContent='HKO warnings unavailable';
+    }
+    return;
+  }
+  if(countryCode==='CA'){
+    if(title) title.textContent='Environment Canada Weather Alerts';
+    if(summary) summary.textContent='Checking official Environment and Climate Change Canada alerts for '+locationName+'...';
+    try{
+      activeWeatherAlerts=await fetchCanadaWeatherAlerts(lat,lon);
+      if(!isCurrentRequest()) return;
+      var canadaWinterCount=activeWeatherAlerts.filter(winterAlertMatch).length;
+      if(card) card.classList.toggle('has-alert',activeWeatherAlerts.length>0);
+      if(summary){
+        summary.textContent=activeWeatherAlerts.length===0?
+          'No active Environment Canada alerts for '+locationName+'.':
+          activeWeatherAlerts.length+' active Environment Canada alert'+(activeWeatherAlerts.length===1?'':'s')+' for '+locationName+
+            (canadaWinterCount?' • '+canadaWinterCount+' winter-related':'');
+      }
+      if(list){
+        if(activeWeatherAlerts.length===0){
+          list.innerHTML='<p style="font-size:13px">No active alerts were found for this location. Source: '+
+            '<a href="'+escapeHTML(agency.url)+'" target="_blank" rel="noopener">Environment and Climate Change Canada</a>.</p>';
+        }else{
+          list.innerHTML=activeWeatherAlerts.map(function(alert){
+            var valid=(alert.starts?'Issued '+new Date(alert.starts).toLocaleString():'')+
+              (alert.starts&&alert.ends?' · ':'')+(alert.ends?'Until '+new Date(alert.ends).toLocaleString():'');
+            return '<div class="alert-item"><b>'+escapeHTML(alert.event||'Weather alert')+
+              (winterAlertMatch(alert)?' • Winter weather':'')+'</b>'+
+              '<p>'+escapeHTML(alert.headline||locationName)+(alert.province?' · '+escapeHTML(alert.province):'')+'</p>'+
+              (alert.description?'<p>'+escapeHTML(alert.description)+'</p>':'')+
+              (valid?'<p style="color:#cbd5e1">'+escapeHTML(valid)+'</p>':'')+
+              '<a class="btn btn-ghost" href="'+escapeHTML(agency.url)+'" target="_blank" rel="noopener">View on Environment Canada</a></div>';
+          }).join('');
+        }
+      }
+      if(chip) chip.textContent=activeWeatherAlerts.length===0?'No active Environment Canada alerts':
+        activeWeatherAlerts.length+' active Canadian alert'+(activeWeatherAlerts.length===1?'':'s');
+    }catch(error){
+      if(!isCurrentRequest()) return;
+      showInternationalAlertFallback('Environment Canada alert data is temporarily unavailable for '+locationName+'.',agency);
+    }
+    return;
+  }
+  if(title) title.textContent='International Weather Warnings';
+  if(!countryCode){
+    showInternationalAlertFallback('Could not identify the weather authority for '+locationName+'.',agency);
+    return;
+  }
+  if(summary) summary.textContent='Checking local warning coverage for '+locationName+'...';
+  try{
+    var result=await fetchMeteoAlarmAlerts(countryCode,lat,lon);
+    if(!isCurrentRequest()) return;
+    if(!result.supported){
+      var authorityName=agency?agency.name:(currentLoc.country?'the weather authority for '+currentLoc.country:'the local weather authority');
+      showInternationalAlertFallback('Live alerts are not available in this app for '+locationName+'. Check '+authorityName+' for current warnings.',agency);
+      return;
+    }
+    activeWeatherAlerts=result.alerts;
+    var winterCount=activeWeatherAlerts.filter(winterAlertMatch).length;
+    var regionalAuthority=agency?agency.name:result.region.name+' weather authority';
+    if(card) card.classList.toggle('has-alert',activeWeatherAlerts.length>0);
     if(summary){
-      summary.textContent=nwsAlerts.length===0?'No active NWS alerts for '+currentLoc.name+'.':
-        nwsAlerts.length+' active NWS alert'+(nwsAlerts.length===1?'':'s')+' for '+currentLoc.name+
-        (winter.length?' • '+winter.length+' winter-related':'');
+      summary.textContent=activeWeatherAlerts.length===0?
+        'No active warnings found for '+locationName+' in the '+result.region.name+' alert feed.':
+        activeWeatherAlerts.length+' active warning'+(activeWeatherAlerts.length===1?'':'s')+' for '+locationName+
+          ' • '+result.region.name+' local service'+(winterCount?' • '+winterCount+' winter-related':'');
     }
     if(list){
-      if(nwsAlerts.length===0){ list.innerHTML='<p style="font-size:13px">No watches, warnings, or advisories are currently active at this location.</p>'; }
-      else{
-        var rank={Extreme:4,Severe:3,Moderate:2,Minor:1,Unknown:0};
-        nwsAlerts.sort(function(a,b){return (rank[b.severity]||0)-(rank[a.severity]||0);});
-        list.innerHTML=nwsAlerts.map(function(a){
-          var ends=a.ends||a.expires;
-          var until=ends?' Until '+new Date(ends).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
-          var winterClass=winterAlertMatch(a)?' • Winter weather':'';
-          return '<div class="alert-item"><b>'+escapeHTML(a.event||'Weather Alert')+' — '+escapeHTML(a.severity||'Unknown')+winterClass+'</b>'+
-            '<p>'+escapeHTML(a.headline||a.description||'Active NWS alert')+'</p>'+
-            '<p style="color:#cbd5e1">'+until+'</p>'+
-            (a.web?'<a class="btn btn-ghost" href="'+escapeHTML(a.web)+'" target="_blank" rel="noopener">View on weather.gov</a>':'')+'</div>';
+      if(activeWeatherAlerts.length===0){
+        var emptyMessage=result.excludedMarineAlerts?
+          'No active land-based warnings were found for this location; marine-only warnings are omitted. Source: ':
+          'No active warning areas containing this location were returned. Source: ';
+        list.innerHTML='<p style="font-size:13px">'+emptyMessage+
+          '<a href="'+escapeHTML(agency?agency.url:'https://www.meteoalarm.org/')+'" target="_blank" rel="noopener">'+escapeHTML(regionalAuthority)+'</a>.</p>';
+      }else{
+        list.innerHTML=activeWeatherAlerts.map(function(alert){
+          var headline=localizedAlertText(alert.headline)||localizedAlertText(alert.name)||'Weather warning';
+          var description=localizedAlertText(alert.description);
+          var originator=alert.originator||{};
+          var providerName=originator.name||regionalAuthority;
+          var providerUrl=originator.url||agency&&agency.url||'https://www.meteoalarm.org/';
+          var areaName=localizedAlertText(alert.name)||alert._areaName||locationName;
+          var starts=alert.startDate||alert.start;
+          var ends=alert.endDate||alert.end;
+          var valid=(starts?'From '+new Date(starts).toLocaleString():'')+(starts&&ends?' · ':'')+(ends?'Until '+new Date(ends).toLocaleString():'');
+          return '<div class="alert-item"><b>'+escapeHTML(headline)+(winterAlertMatch(alert)?' • Winter weather':'')+'</b>'+
+            '<p>'+escapeHTML(areaName)+' · '+escapeHTML(providerName)+'</p>'+
+            (description?'<p>'+escapeHTML(description)+'</p>':'')+
+            (valid?'<p style="color:#cbd5e1">'+escapeHTML(valid)+'</p>':'')+
+            '<a class="btn btn-ghost" href="'+escapeHTML(providerUrl)+'" target="_blank" rel="noopener">View official warning</a></div>';
         }).join('');
+        list.innerHTML+='<p style="font-size:11px;color:#cbd5e1;margin-top:8px">Area matching uses published warning bounds; verify coverage with the issuing service.</p>';
       }
     }
-    var chip=document.getElementById('chipAlert');
-    if(chip) chip.textContent=nwsAlerts.length===0?'No active NWS alerts':nwsAlerts.length+' active NWS alert'+(nwsAlerts.length===1?'':'s');
-  }catch(e){
-    if(summary) summary.textContent='NWS alerts unavailable. Try refreshing or visit weather.gov.';
-    if(list) list.innerHTML='<p style="font-size:13px">The National Weather Service alert feed could not be reached.</p>';
+    if(chip) chip.textContent=activeWeatherAlerts.length===0?'No active local warnings':activeWeatherAlerts.length+' active warning'+(activeWeatherAlerts.length===1?'':'s');
+  }catch(error){
+    if(!isCurrentRequest()) return;
+    showInternationalAlertFallback('International warning data is temporarily unavailable for '+locationName+'.',agency);
   }
 }
 function escapeHTML(value){
@@ -1094,8 +2376,8 @@ function escapeHTML(value){
 }
 
 window.addEventListener('load', function(){
-  loadSavedLoc(); updateLocUI(); loadSavedAreas(); fetchNWSAlerts(false); showTab('page-home', document.querySelector('[data-tab="page-home"]'));
-  renderGraph(); renderHourly(); renderTimeline(); renderCalendar(); renderTenday(); updateFutureOverview('saved'); updateStormHighlight();
+  loadSavedLoc(); updateLocUI(); loadSavedAreas(); showTab('page-home');
+  renderGraph(); renderHourly(); renderCalendar(); renderTenday(); updateFutureOverview('saved'); updateStormHighlight();
   setTimeout(function(){ try{ calcLive(); }catch(e){} }, 300);
   setTimeout(function(){ runScanner(document.getElementById('rescanBtn')); }, 600);
 });
