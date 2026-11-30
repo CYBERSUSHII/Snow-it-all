@@ -1182,7 +1182,7 @@ function useMyLocation(btn){
   navigator.geolocation.getCurrentPosition(function(pos){
     currentLoc={name:'My Location', state:'', country:'', country_code:'', lat:pos.coords.latitude, lon:pos.coords.longitude, key:'myloc'}; saveLoc(); updateLocUI();
     setBtnLoading(btn, 'useMyLocText', '', false); document.getElementById('useMyLocText').textContent='Use My Location';
-    setStatusLine('locStatus','Location found. Resolving city name and rescanning forecast.', 'loading'); runScanner(document.getElementById('rescanBtn'));
+    setStatusLine('locStatus','Location found. Resolving city name and rescanning forecast.', 'loading'); showTab('page-now'); runScanner(document.getElementById('rescanBtn'));
   }, function(err){ setBtnLoading(btn, 'useMyLocText', '', false); document.getElementById('useMyLocText').textContent='Use My Location'; setStatusLine('locStatus','Location access was denied or unavailable. Use search instead.', 'error'); }, {timeout:8000});
 }
 function searchLocation(btn){
