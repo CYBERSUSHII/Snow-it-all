@@ -583,9 +583,9 @@
           <div class="accum-tile"><span>ECMWF</span><b id="accumECMWF2">—</b></div>
           <div class="accum-tile"><span>GFS</span><b id="accumGFS2">—</b></div>
           <div class="accum-tile"><span>ICON</span><b id="accumICON2">—</b></div>
-          <div class="accum-tile highlight"><span>Expected amount</span><b id="accumAvg2">—</b></div>
+          <div class="accum-tile highlight"><span>Most likely accumulation</span><b id="accumAvg2">—</b></div>
         </div>
-        <p id="accumNote2" style="font-size:12px;color:#94a3b8;margin-top:8px">Without GFS: —</p>
+        <p id="accumNote2" style="font-size:12px;color:#94a3b8;margin-top:8px">Most likely estimate (median of 3 models): —</p>
       </div>
       <div class="card-section">
         <h3>10:1 Snow-Ratio Estimate &bull; Next 7 Days</h3>
@@ -608,25 +608,24 @@
       </div>
     </div>
     <div class="card">
-      <h2>Average Report &bull; Next 7 Days &bull; <span class="loc-name">Waukesha</span></h2>
+      <h2>Most Likely Snow Accumulation &bull; Next 7 Days &bull; <span class="loc-name">Waukesha</span></h2>
       <h3>Live Values From Scan — Read Only</h3>
       <p style="font-size:13px">These values come from the model scan. They cannot be edited, so they cannot get stuck.</p>
       <div class="readonly-grid">
         <div class="readonly-tile"><span>ECMWF &bull; 7-Day</span><b id="roEuro">—</b><small id="roEuroStatus">Saved</small></div>
         <div class="readonly-tile"><span>GFS &bull; 7-Day</span><b id="roGFS">—</b><small id="roGFSStatus">Saved</small></div>
         <div class="readonly-tile"><span>ICON &bull; 7-Day</span><b id="roICON">—</b><small id="roICONStatus">Saved</small></div>
-        <div class="readonly-tile" style="border-color:#00a8e8;background:#082f49"><span>Blended Estimate</span><b id="roNBM">—</b><small>Without GFS average</small></div>
+        <div class="readonly-tile" style="border-color:#00a8e8;background:#082f49"><span>Most likely (median)</span><b id="roNBM">—</b><small>Median of ECMWF, GFS, and ICON</small></div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="mini-btn" id="recalcBtn" onclick="recalcAverage(this)"><span id="recalcBtnText">Recalculate Average</span></button>
+        <button type="button" class="mini-btn" id="recalcBtn" onclick="recalcAverage(this)"><span id="recalcBtnText">Recalculate Most Likely</span></button>
         <button type="button" class="mini-btn" id="resetLiveBtn" onclick="resetToLive(this)"><span id="resetLiveText">Reset to Live Values</span></button>
       </div>
       <div id="recalcStatus" class="status-line">Live values shown. Scanner will update these values.</div>
       <div class="card-section average-summary">
-        <div style="font-size:12px;font-weight:800">AVERAGE &bull; TOTAL SNOW ACCUMULATION &bull; NEXT 7 DAYS</div>
+        <div style="font-size:12px;font-weight:800">MOST LIKELY &bull; TOTAL SNOW ACCUMULATION &bull; NEXT 7 DAYS</div>
         <div class="average-total" id="out">—</div>
         <p id="det">Loading.</p>
-        <p>Without GFS: <b id="nog">—</b></p>
         <p id="conf">Confidence: —</p>
       </div>
     </div>
@@ -719,7 +718,17 @@
 
 <script>
 // ---------- DATE HELPERS - DYNAMIC, NO HARDCODED DEC 5-11 ----------
-function startOfToday(){ var d=new Date(); d.setHours(0,0,0,0); return d; }
+function startOfToday(){
+  var now=new Date();
+  if(currentLoc && currentLoc.timeZone){
+    var parts=new Intl.DateTimeFormat('en-US',{timeZone:currentLoc.timeZone,year:'numeric',month:'numeric',day:'numeric'}).formatToParts(now);
+    var dateParts={};
+    parts.forEach(function(part){ if(part.type!=='literal') dateParts[part.type]=Number(part.value); });
+    return new Date(dateParts.year,dateParts.month-1,dateParts.day);
+  }
+  now.setHours(0,0,0,0);
+  return now;
+}
 function isoDate(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function addDays(d,n){ var x=new Date(d); x.setDate(x.getDate()+n); return x; }
 function fmtDay(d){ return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); }
@@ -758,7 +767,7 @@ var snowRatioTotals={ecmwf:null,gfs:null,icon:null};
 var hourlySnowGraphMode='hourly';
 var hiddenLines = {ecmwf:false, gfs:false, icon:false, avg:false, likely:false};
 var overviewDataStatus = 'saved';
-var currentLoc = {name:'Waukesha', state:'Wisconsin', country:'United States', country_code:'US', lat:42.97, lon:-88.23, key:'waukesha'};
+var currentLoc = {name:'Waukesha', state:'Wisconsin', country:'United States', country_code:'US', lat:42.97, lon:-88.23, key:'waukesha', timeZone:null};
 var radarLoaded=false; var selectedModelKey='ecmwf'; var selectedProduct='ecmwf'; var selectedOverlay='rain';
 
 function initEmptyData(){
@@ -1890,48 +1899,47 @@ function setStatus(key, mode){
 function setProgress(done, total, label){ var f=document.getElementById('progressFill'); if(f) f.style.width=(done/total*100)+'%'; var t=document.getElementById('scanProgressText'); if(t) t.textContent=label+' ('+done+'/'+total+')'; }
 function safeEl(id){ return document.getElementById(id); }
 function updateAllAccumulation(){
-  var e=state.euro, g=state.gfs, ic=state.icon; var avg=(e+g+ic)/3; var noG=(e+ic)/2;
-  var map=[['accumECMWF', e], ['accumGFS', g], ['accumICON', ic], ['accumAvg', avg],['accumECMWF2', e], ['accumGFS2', g], ['accumICON2', ic], ['accumAvg2', avg],['radarAccumECMWF', e], ['radarAccumGFS', g], ['radarAccumICON', ic], ['radarAccumAvg', avg]];
+  var e=state.euro, g=state.gfs, ic=state.icon; var avg=(e+g+ic)/3; var likely=median([e,g,ic]); var noG=(e+ic)/2;
+  var map=[['accumECMWF', e], ['accumGFS', g], ['accumICON', ic], ['accumAvg', avg],['accumECMWF2', e], ['accumGFS2', g], ['accumICON2', ic], ['accumAvg2', likely],['radarAccumECMWF', e], ['radarAccumGFS', g], ['radarAccumICON', ic], ['radarAccumAvg', avg]];
   for(var i=0;i<map.length;i++){ var el=safeEl(map[i][0]); if(el) el.textContent=map[i][1].toFixed(1)+' in.'; }
   var n1=safeEl('accumNote'); if(n1) n1.textContent='Without GFS: '+noG.toFixed(1)+' in. for '+currentLoc.name+' (next 7 days).';
-  var n2=safeEl('accumNote2'); if(n2) n2.textContent='Without GFS: '+noG.toFixed(1)+' in. (next 7 days).';
+  var n2=safeEl('accumNote2'); if(n2) n2.textContent='Most likely estimate (median of ECMWF, GFS, and ICON): '+likely.toFixed(1)+' in. (next 7 days).';
   var n14=safeEl('accum14Note'); if(n14) n14.textContent='14-day storm check totals: ECMWF '+state14.euro.toFixed(1)+' in. GFS '+state14.gfs.toFixed(1)+' in. ICON '+state14.icon.toFixed(1)+' in. — see Calendar for which days.';
   updateSelectedModel(); updateFutureOverview();
 }
 function updateAverage(){
-  var e=state.euro,g=state.gfs,ic=state.icon; var vals=[e,g,ic]; var avg=(e+g+ic)/3; var noG=(e+ic)/2; var spread=Math.max.apply(null,vals)-Math.min.apply(null,vals); var conf=Math.max(5,Math.min(95,100-spread*8));
+  var e=state.euro,g=state.gfs,ic=state.icon; var vals=[e,g,ic]; var avg=(e+g+ic)/3; var spread=Math.max.apply(null,vals)-Math.min.apply(null,vals); var conf=Math.max(5,Math.min(95,100-spread*8));
   var likely=median(vals);
   var el; el=safeEl('avgBig'); if(el) el.textContent=likely.toFixed(1)+' in.';
   el=safeEl('avgDetail'); if(el) el.textContent='Most likely estimate (median of ECMWF '+e.toFixed(1)+', GFS '+g.toFixed(1)+', and ICON '+ic.toFixed(1)+') for '+currentLoc.name+' — next 7 days';
   el=safeEl('avgConfidence'); if(el) el.textContent='Confidence: '+Math.round(conf)+' percent. Range '+spread.toFixed(1)+' in. '+(spread<2?'Models are in agreement.':'Models differ.');
-  el=safeEl('avgVerdict'); if(el) el.textContent=spread<2?'Assessment: Models are in agreement. The average is reliable.':g>e*3?'Assessment: GFS is substantially higher than the other models. The value without GFS is more representative.':'Assessment: Models are approaching agreement.';
+  el=safeEl('avgVerdict'); if(el) el.textContent=spread<2?'Assessment: Models are in agreement. The most likely estimate is well-supported.':'Assessment: Models differ; the median is used as the most likely estimate.';
   el=safeEl('stormHeadline'); if(el) el.textContent='GFS '+g.toFixed(1)+' in. compared with ECMWF '+e.toFixed(1)+' in. — next 7 days';
-  el=safeEl('stormSub'); if(el) el.textContent='Current scan for '+currentLoc.name+': GFS '+g.toFixed(1)+' in. ECMWF '+e.toFixed(1)+' in. ICON '+ic.toFixed(1)+' in. Expected amount (model mean) '+avg.toFixed(1)+' in. — next 7 days. 14-day totals in Calendar.';
-  el=safeEl('modelsAvgText'); if(el) el.textContent='Expected amount (mean of 3 models) next 7 days: '+avg.toFixed(1)+' in. Without GFS: '+noG.toFixed(1)+' in. Range: '+spread.toFixed(1)+' in.';
+  el=safeEl('stormSub'); if(el) el.textContent='Current scan for '+currentLoc.name+': GFS '+g.toFixed(1)+' in. ECMWF '+e.toFixed(1)+' in. ICON '+ic.toFixed(1)+' in. Most likely accumulation (median of 3 models) '+likely.toFixed(1)+' in. — next 7 days. 14-day totals in Calendar.';
+  el=safeEl('modelsAvgText'); if(el) el.textContent='Most likely accumulation (median of ECMWF, GFS, and ICON) next 7 days: '+likely.toFixed(1)+' in. Range: '+spread.toFixed(1)+' in.';
   el=safeEl('modelsVerdict'); if(el) el.textContent=spread<2?'Assessment: Models are in agreement. Confidence is high.':'Assessment: Models differ. Confidence is low.';
-  el=safeEl('barAvg'); if(el) el.style.width=Math.min(100,avg*8+10)+'%';
+  el=safeEl('barAvg'); if(el) el.style.width=Math.min(100,likely*8+10)+'%';
   el=safeEl('chipTrust'); if(el) el.textContent='Confidence: '+Math.round(conf)+' percent';
   el=safeEl('alertBox'); if(el) el.innerHTML='<b>Model comparison for '+currentLoc.name+' — next 7 days:</b> GFS '+g.toFixed(1)+' in., ECMWF '+e.toFixed(1)+' in., ICON '+ic.toFixed(1)+' in. Average '+avg.toFixed(1)+' in. 14-day storm potential is in Calendar.';
   updateAllAccumulation(); calcLive(); updateFutureOverview();
 }
 function calcLive(){
   var e=state.euro, g=state.gfs, ic=state.icon;
-  var noG=(e+ic)/2;
-  var a=(e+g+ic+noG)/4;
-  var s=Math.max(e,g,ic,noG)-Math.min(e,g,ic,noG);
+  var vals=[e,g,ic];
+  var a=median(vals);
+  var s=Math.max.apply(null,vals)-Math.min.apply(null,vals);
   var roE=safeEl('roEuro'); if(roE) roE.textContent=e.toFixed(1)+' in.';
   var roG=safeEl('roGFS'); if(roG) roG.textContent=g.toFixed(1)+' in.';
   var roI=safeEl('roICON'); if(roI) roI.textContent=ic.toFixed(1)+' in.';
-  var roN=safeEl('roNBM'); if(roN) roN.textContent=noG.toFixed(1)+' in.';
+  var roN=safeEl('roNBM'); if(roN) roN.textContent=a.toFixed(1)+' in.';
   var out=safeEl('out'); if(out) out.textContent=a.toFixed(1)+' in.';
-  var det=safeEl('det'); if(det) det.textContent='('+e.toFixed(1)+' + '+g.toFixed(1)+' + '+ic.toFixed(1)+' + '+noG.toFixed(1)+') / 4 = '+a.toFixed(1)+' in. — next 7 days';
-  var nog=safeEl('nog'); if(nog) nog.textContent=noG.toFixed(1)+' in.';
+  var det=safeEl('det'); if(det) det.textContent='Median of ECMWF '+e.toFixed(1)+', GFS '+g.toFixed(1)+', and ICON '+ic.toFixed(1)+' = '+a.toFixed(1)+' in. — next 7 days';
   var conf=safeEl('conf'); if(conf) conf.textContent='Confidence: '+Math.round(Math.max(5,100-s*8))+' percent. Range '+s.toFixed(1)+' in.';
   var interp=safeEl('avgInterpretation'); if(interp) interp.textContent=s<2?'Models are in agreement.':'Models differ.';
 }
 function recalcAverage(btn){
-  setBtnLoading(btn, 'recalcBtnText', 'Calculating...', true); setStatusLine('recalcStatus','Recalculating from live scanned values. Please wait.', 'loading');
-  setTimeout(function(){ calcLive(); updateAllAccumulation(); renderGraph(); updateFutureOverview('saved'); setBtnLoading(btn, 'recalcBtnText', '', false); var txt=document.getElementById('recalcBtnText'); if(txt) txt.textContent='Recalculate Average'; setStatusLine('recalcStatus','Average recalculated from live values for '+currentLoc.name+'.', 'done'); }, 350);
+  setBtnLoading(btn, 'recalcBtnText', 'Calculating...', true); setStatusLine('recalcStatus','Recalculating the most likely amount from live scanned values. Please wait.', 'loading');
+  setTimeout(function(){ calcLive(); updateAllAccumulation(); renderGraph(); updateFutureOverview('saved'); setBtnLoading(btn, 'recalcBtnText', '', false); var txt=document.getElementById('recalcBtnText'); if(txt) txt.textContent='Recalculate Most Likely'; setStatusLine('recalcStatus','Most likely amount recalculated from live values for '+currentLoc.name+'.', 'done'); }, 350);
 }
 function resetToLive(btn){
   setBtnLoading(btn, 'resetLiveText', 'Resetting...', true); setStatusLine('recalcStatus','Resetting to live values from last scan.', 'loading');
@@ -1953,9 +1961,6 @@ async function runScanner(btn){
   setBtnLoading(rescanBtn, 'rescanBtnText', 'Scanning...', true); setStatusLine('rescanStatus','Scan started for '+currentLoc.name+'. Checking models one at a time.', 'loading');
   var ht=safeEl('headerTime'); if(ht) ht.textContent=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   var LAT=currentLoc.lat, LON=currentLoc.lon;
-  var gRange=getGraphRange(); var sRange=getStormRange();
-  var gStart=isoDate(gRange.start), gEnd=isoDate(gRange.end);
-  var sStart=isoDate(sRange.start), sEnd=isoDate(sRange.end);
   initEmptyData();
   ensembleSnowData={};
   ensembleSnowStatus='loading';
@@ -1964,13 +1969,14 @@ async function runScanner(btn){
   // ECMWF - fetch 14-day range once, split into 7-day graph + 14-day storm
   setStatus('ecmwf','loading'); setProgress(0,5,'Step 1 of 5: ECMWF'); setStatusLine('rescanStatus','Step 1 of 5: Checking ECMWF for '+currentLoc.name+'. Please wait.', 'loading');
   try{
-    var j1=await fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&daily=snowfall_sum&timezone=auto&start_date='+sStart+'&end_date='+sEnd+'&models=ecmwf_ifs',6000);
+    var j1=await fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&daily=snowfall_sum&timezone=auto&forecast_days=15&models=ecmwf_ifs',6000);
+    if(j1.timezone){ currentLoc.timeZone=j1.timezone; saveLoc(); }
+    initEmptyData();
     var tot7=0, tot14=0;
     j1.daily.time.forEach(function(dateStr, idx){
       var v=cmToIn(j1.daily.snowfall_sum[idx]);
-      if(stormData[dateStr]) stormData[dateStr].ecmwf=v;
-      tot14+=v;
-      if(dateStr>=gStart && dateStr<=gEnd){ if(graphData[dateStr]) graphData[dateStr].ecmwf=v; tot7+=v; }
+      if(stormData[dateStr]){ stormData[dateStr].ecmwf=v; tot14+=v; }
+      if(graphData[dateStr]){ graphData[dateStr].ecmwf=v; tot7+=v; }
     });
     state.euro=tot7; state14.euro=tot14;
     var r1=safeEl('result-ecmwf'); if(r1) r1.textContent='ECMWF for '+currentLoc.name+': '+tot7.toFixed(1)+' in. next 7 days, '+tot14.toFixed(1)+' in. next 14 days. Daily (in.): '+j1.daily.time.map(function(d,i){ return d.slice(5)+': '+cmToIn(j1.daily.snowfall_sum[i]).toFixed(1); }).join(' | ');
@@ -1982,13 +1988,12 @@ async function runScanner(btn){
   setProgress(1,5,'ECMWF complete. GFS next.'); updateAverage();
   setStatus('gfs','loading'); setStatusLine('rescanStatus','Step 2 of 5: Checking GFS for '+currentLoc.name+'. Please wait.', 'loading');
   try{
-    var j2=await fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&daily=snowfall_sum&timezone=auto&start_date='+sStart+'&end_date='+sEnd+'&models=gfs_seamless',6000);
+    var j2=await fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&daily=snowfall_sum&timezone=auto&forecast_days=15&models=gfs_seamless',6000);
     var tot7b=0, tot14b=0;
     j2.daily.time.forEach(function(dateStr, idx){
       var v=cmToIn(j2.daily.snowfall_sum[idx]);
-      if(stormData[dateStr]) stormData[dateStr].gfs=v;
-      tot14b+=v;
-      if(dateStr>=gStart && dateStr<=gEnd){ if(graphData[dateStr]) graphData[dateStr].gfs=v; tot7b+=v; }
+      if(stormData[dateStr]){ stormData[dateStr].gfs=v; tot14b+=v; }
+      if(graphData[dateStr]){ graphData[dateStr].gfs=v; tot7b+=v; }
     });
     state.gfs=tot7b; state14.gfs=tot14b;
     var r2=safeEl('result-gfs'); if(r2) r2.textContent='GFS for '+currentLoc.name+': '+tot7b.toFixed(1)+' in. next 7 days, '+tot14b.toFixed(1)+' in. next 14 days. Daily (in.): '+j2.daily.time.map(function(d,i){ return d.slice(5)+': '+cmToIn(j2.daily.snowfall_sum[i]).toFixed(1); }).join(' | ');
@@ -2000,13 +2005,12 @@ async function runScanner(btn){
   setProgress(2,5,'GFS complete. ICON next.'); updateAverage();
   setStatus('icon','loading'); setStatusLine('rescanStatus','Step 3 of 5: Checking ICON for '+currentLoc.name+'. Please wait.', 'loading');
   try{
-    var j3=await fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&daily=snowfall_sum&timezone=auto&start_date='+sStart+'&end_date='+sEnd+'&models=icon_seamless',6000);
+    var j3=await fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&daily=snowfall_sum&timezone=auto&forecast_days=15&models=icon_seamless',6000);
     var tot7c=0, tot14c=0;
     j3.daily.time.forEach(function(dateStr, idx){
       var v=cmToIn(j3.daily.snowfall_sum[idx]);
-      if(stormData[dateStr]) stormData[dateStr].icon=v;
-      tot14c+=v;
-      if(dateStr>=gStart && dateStr<=gEnd){ if(graphData[dateStr]) graphData[dateStr].icon=v; tot7c+=v; }
+      if(stormData[dateStr]){ stormData[dateStr].icon=v; tot14c+=v; }
+      if(graphData[dateStr]){ graphData[dateStr].icon=v; tot7c+=v; }
     });
     state.icon=tot7c; state14.icon=tot14c;
     var r3=safeEl('result-icon'); if(r3) r3.textContent='ICON for '+currentLoc.name+': '+tot7c.toFixed(1)+' in. next 7 days, '+tot14c.toFixed(1)+' in. next 14 days. Daily (in.): '+j3.daily.time.map(function(d,i){ return d.slice(5)+': '+cmToIn(j3.daily.snowfall_sum[i]).toFixed(1); }).join(' | ');
