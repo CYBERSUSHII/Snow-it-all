@@ -1083,16 +1083,41 @@ async function updateForecastAuthority(){
   if(link) link.textContent='the official weather service for this location';
   var lat=currentLoc.lat, lon=currentLoc.lon;
   var countryCode=(currentLoc.country_code||'').toUpperCase();
+  var countryCodeWasKnown=!!countryCode;
   var country=currentLoc.country||'';
+  var shouldResolveLocationName=currentLoc.key==='myloc'&&(currentLoc.name==='My Location'||currentLoc.name==='Current Location');
+  var locationNameHandled=false;
   try{
-    if(!countryCode){
-      var reverseResponse=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=3&addressdetails=1&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lon),{headers:{'Accept-Language':'en'}});
+    if(!countryCode||shouldResolveLocationName){
+      var reverseResponse=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&addressdetails=1&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lon),{headers:{'Accept-Language':'en'}});
       if(!reverseResponse.ok) throw new Error('Country lookup returned '+reverseResponse.status);
       var reverse=await reverseResponse.json();
-      countryCode=(reverse.address&&reverse.address.country_code||'').toUpperCase();
-      country=reverse.address&&reverse.address.country||'';
       if(lookupId!==authorityLookupId) return;
-      if(countryCode){ currentLoc.country_code=countryCode; currentLoc.country=country; saveLoc(); fetchWeatherAlerts(false); if(countryCode==='US') loadNwsForecast(lat,lon); }
+      var address=reverse.address||{};
+      countryCode=countryCode||(address.country_code||'').toUpperCase();
+      country=country||address.country||'';
+      if(shouldResolveLocationName){
+        var locationName=address.city||address.town||address.village||address.municipality||address.hamlet||address.locality||address.suburb||address.county||'';
+        if(locationName){
+          currentLoc.name=locationName;
+          currentLoc.state=address.state||address.province||address.region||address.state_district||'';
+          locationNameHandled=true;
+          updateLocationLabels();
+          setStatusLine('locStatus','Location set to '+locationName+(currentLoc.state?', '+currentLoc.state:'')+'.','done');
+        }else{
+          currentLoc.name='Current Location';
+          locationNameHandled=true;
+          updateLocationLabels();
+          setStatusLine('locStatus','Could not identify a city name for this location. Forecasts are using its coordinates.','error');
+        }
+      }
+      if(countryCode){
+        currentLoc.country_code=countryCode;
+        currentLoc.country=country;
+        saveLoc();
+        if(!countryCodeWasKnown){ fetchWeatherAlerts(false); if(countryCode==='US') loadNwsForecast(lat,lon); }
+      }
+      else if(locationNameHandled) saveLoc();
     }
     if(countryCode==='US'){
       var pointResponse=await fetch('https://api.weather.gov/points/'+lat+','+lon,{headers:{Accept:'application/geo+json'}});
@@ -1120,17 +1145,26 @@ async function updateForecastAuthority(){
     }
   }catch(e){
     if(lookupId!==authorityLookupId) return;
+    if(shouldResolveLocationName&&!locationNameHandled){
+      currentLoc.name='Current Location';
+      saveLoc();
+      updateLocationLabels();
+      setStatusLine('locStatus','Could not resolve the city name for this location. Forecasts are using its coordinates.','error');
+    }
     if(nameEl) nameEl.textContent='weather authority could not be identified';
     if(link){ link.href='https://worldweather.wmo.int/en/home.html'; link.textContent='WMO World Weather Information Service directory'; }
   }
 }
-function updateLocUI(){
+function updateLocationLabels(){
   var els=document.querySelectorAll('.loc-name'); for(var i=0;i<els.length;i++) els[i].textContent=currentLoc.name;
   var hl=document.getElementById('headerLoc'); if(hl) hl.textContent=(currentLoc.name+', '+(currentLoc.state||'')).toUpperCase();
   var hc=document.getElementById('headerCoords'); if(hc) hc.textContent=currentLoc.lat.toFixed(2)+'\u00B0N '+Math.abs(currentLoc.lon).toFixed(2)+'\u00B0W';
   var ht=document.getElementById('headerTitle'); if(ht) ht.textContent=currentLoc.name;
   var cl=document.getElementById('currentLocLabel'); if(cl) cl.textContent=currentLoc.name+', '+(currentLoc.state||'');
   var cc=document.getElementById('currentLocCoords'); if(cc) cc.textContent=currentLoc.lat.toFixed(2)+'\u00B0N, '+Math.abs(currentLoc.lon).toFixed(2)+'\u00B0W';
+}
+function updateLocUI(){
+  updateLocationLabels();
   bestMatchSnowData={}; bestMatchSnowStatus='pending'; bestMatchSnowError='';
   resetNwsForecast();
   updateForecastAuthority();
@@ -1148,7 +1182,7 @@ function useMyLocation(btn){
   navigator.geolocation.getCurrentPosition(function(pos){
     currentLoc={name:'My Location', state:'', country:'', country_code:'', lat:pos.coords.latitude, lon:pos.coords.longitude, key:'myloc'}; saveLoc(); updateLocUI();
     setBtnLoading(btn, 'useMyLocText', '', false); document.getElementById('useMyLocText').textContent='Use My Location';
-    setStatusLine('locStatus','Location set to your current location ('+pos.coords.latitude.toFixed(2)+', '+pos.coords.longitude.toFixed(2)+'). Rescanning.', 'done'); runScanner(document.getElementById('rescanBtn'));
+    setStatusLine('locStatus','Location found. Resolving city name and rescanning forecast.', 'loading'); runScanner(document.getElementById('rescanBtn'));
   }, function(err){ setBtnLoading(btn, 'useMyLocText', '', false); document.getElementById('useMyLocText').textContent='Use My Location'; setStatusLine('locStatus','Location access was denied or unavailable. Use search instead.', 'error'); }, {timeout:8000});
 }
 function searchLocation(btn){
