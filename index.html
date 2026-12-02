@@ -673,7 +673,7 @@
       <div class="snow-hour-chart" id="snowHourlyChart" role="img" aria-label="Hourly snowfall forecast graph">Hourly snowfall graph will appear after the live model scan.</div>
     </div>
     <div class="card">
-      <p class="driving-hazard-legend"><span class="caution">Amber:</span> snowfall over 0.2 in./hr, gusts 30+ mph, or fog/mist. <span class="severe">Red:</span> freezing precipitation or an active flood alert. Snowfall and gusts are model guidance; flood alerts come from supported local warning feeds.</p>
+      <p class="driving-hazard-legend"><span class="caution">Amber:</span> snowfall over 0.2 in./hr, gusts 30+ mph, fog/mist, or heavy rain. <span class="severe">Red:</span> freezing precipitation, thunderstorms, or an active flood alert. Snowfall and gusts are model guidance; flood alerts come from supported local warning feeds.</p>
       <h3 id="hourlyDay1Title">Day 1 — Today</h3><p id="hourlyDay1Sub" style="font-size:11px;color:#94a3b8">Loading.</p><div class="hourly" id="hourlyDay1"></div>
       <div class="card-section">
         <h3 id="hourlyDay2Title">Day 2 — Tomorrow</h3><p id="hourlyDay2Sub" style="font-size:11px;color:#94a3b8">Loading.</p><div class="hourly" id="hourlyDay2"></div><p id="hourlyLiveNote" style="font-size:10px;color:#94a3b8;margin-top:8px"></p>
@@ -2334,9 +2334,18 @@ function hourHTML(h, isFirst){
   var snowAmountText=Number.isFinite(snowInches)&&snowInches<1?snowInches.toFixed(2):Number.isFinite(snowInches)?snowInches.toFixed(1):'';
   var snowText=h.officialSource?(h.snowForecast?'Snow in forecast':'Snow not indicated'):snowInches>0?snowAmountText+' in. snow':'No snow';
   var hazard=hourlyDrivingHazards(h);
-  var hazardClass=hazard.freezing?' driving-hazard-severe':hazard.labels.length?' driving-hazard-caution':'';
+  var hazardClass=hazard.severe?' driving-hazard-severe':hazard.labels.length?' driving-hazard-caution':'';
   var hazardHTML=hazard.labels.length?'<div class="hour-driving-hazard" role="note">Driving risk: '+escapeHTML(hazard.labels.join(' · '))+'</div>':'';
   return '<div class="hour '+(h.isTomorrow?'tomorrow':'today')+hazardClass+'"><div style="font-size:11px;color:#94a3b8">'+(h.isTomorrow?'Tomorrow':'Today')+'<br>'+dateLabel+'</div><div style="font-size:12px;font-weight:800;margin:4px 0">'+label+'</div><div style="font-size:13px">'+emojiFor(h.code,h.isDay)+'</div><div class="t">'+tempText+'</div><div style="font-size:11px;color:#cbd5e1">'+escapeHTML(condition)+'</div><div style="font-size:11px;color:#7dd3fc">'+escapeHTML(precipitation)+'</div><div style="font-size:11px;color:#7dd3fc;font-weight:800">'+escapeHTML(snowText)+'</div>'+hazardHTML+'</div>';
+}
+function floodAlertAppliesAtHour(alert,hour){
+  var text=[alert.event,alert.headline,alert.description,alert.name].filter(Boolean).join(' ').toLowerCase();
+  if(!/\b(flood|flooding)\b/.test(text)) return false;
+  var hourStart=hour.time instanceof Date?hour.time.getTime():NaN;
+  if(!Number.isFinite(hourStart)) return false;
+  var starts=Date.parse(alert.onset||alert.effective||alert.starts||alert.startDate||alert.start||'');
+  var ends=Date.parse(alert.ends||alert.expires||alert.endDate||alert.end||'');
+  return (!Number.isFinite(starts)||starts<hourStart+60*60*1000)&&(!Number.isFinite(ends)||ends>hourStart);
 }
 function hourlyDrivingHazards(hour){
   var modelHour=hour;
@@ -2349,13 +2358,99 @@ function hourlyDrivingHazards(hour){
   var snowfallInches=Number.isFinite(hour.snowfallInches)?hour.snowfallInches:Number.isFinite(modelHour.snowfallInches)?modelHour.snowfallInches:null;
   var gustMph=Number.isFinite(hour.windGustMph)?hour.windGustMph:Number.isFinite(modelHour.windGustMph)?modelHour.windGustMph:null;
   var condition=String(hour.conditionText||'');
-  var freezingCode=[56,57,66,67].indexOf(hour.code)!==-1;
+  var freezingCodes=[56,57,66,67];
+  var freezingCode=freezingCodes.indexOf(hour.code)!==-1||freezingCodes.indexOf(modelHour.code)!==-1;
   var freezing=freezingCode||/\bfreezing\s+(rain|drizzle)\b/i.test(condition);
+  var fog=[45,48].indexOf(hour.code)!==-1||[45,48].indexOf(modelHour.code)!==-1||/\b(fog|mist)\b/i.test(condition);
+  var heavyRain=[65,82].indexOf(hour.code)!==-1||[65,82].indexOf(modelHour.code)!==-1||/\bheavy rain\b/i.test(condition);
+  var thunderstorm=[95,96,99].indexOf(hour.code)!==-1||[95,96,99].indexOf(modelHour.code)!==-1||/thunderstorm/i.test(condition);
+  var flooding=activeWeatherAlerts.some(function(alert){return floodAlertAppliesAtHour(alert,hour);});
   var labels=[];
   if(freezing) labels.push([56,57].indexOf(hour.code)!==-1||/freezing\s+drizzle/i.test(condition)?'Freezing drizzle':'Freezing rain');
   if(Number.isFinite(snowfallInches)&&snowfallInches>0.2) labels.push('Snow >0.2 in/hr');
   if(Number.isFinite(gustMph)&&gustMph>=30) labels.push('Gusts 30+ mph');
-  return {freezing:freezing,labels:labels};
+  if(fog) labels.push('Fog/mist');
+  if(heavyRain) labels.push('Heavy rain');
+  if(thunderstorm) labels.push('Thunderstorm');
+  if(flooding) labels.push('Flood alert');
+  return {freezing:freezing,flooding:flooding,thunderstorm:thunderstorm,severe:freezing||flooding||thunderstorm,labels:labels};
+}
+function updateRecentRoadRisk(){
+  var warning=document.getElementById('recentRoadRisk');
+  if(!warning) return;
+  warning.classList.remove('unavailable');
+  if(recentRoadConditions.status==='unavailable'){
+    warning.hidden=false;
+    warning.classList.add('unavailable');
+    warning.textContent='Recent snow and slick-road risk could not be checked; road conditions are unknown.';
+  }else if(recentRoadConditions.status==='ready'&&recentRoadConditions.risk){
+    warning.hidden=false;
+    warning.textContent='Possible slick or icy roads: about '+recentRoadConditions.snowfallInches.toFixed(1)+' in. of recent model snowfall with temperatures at or below freezing. Road treatment is unknown.';
+  }else{
+    warning.hidden=true;
+    warning.textContent='';
+  }
+}
+function formatForecastHour(timeKey){
+  var match=/T(\d{2}):/.exec(timeKey||'');
+  if(!match) return '';
+  var hour=Number(match[1]);
+  return (hour%12||12)+(hour<12?' AM':' PM');
+}
+function updateNowTakeaway(){
+  var summary=document.getElementById('nowTakeaway');
+  if(!summary) return;
+  updateRecentRoadRisk();
+  if(hourlyForecastStatus==='pending'){
+    summary.textContent='A plain-English forecast summary will appear when hourly guidance loads.';
+    return;
+  }
+  if(hourlyForecastStatus!=='ready'||!hourlyData.length){
+    summary.textContent='Hourly forecast data is unavailable; check local weather alerts before travel.';
+    return;
+  }
+  var next24=hourlyData.slice(0,24);
+  var snowHours=next24.filter(function(hour){return Number.isFinite(hour.snowfallInches)&&hour.snowfallInches>=0.01;});
+  var totalSnow=snowHours.reduce(function(total,hour){return total+hour.snowfallInches;},0);
+  var temperatures=next24.map(function(hour){return hour.temp;}).filter(Number.isFinite);
+  var lowTemp=temperatures.length?Math.min.apply(null,temperatures):null;
+  var highTemp=temperatures.length?Math.max.apply(null,temperatures):null;
+  var hazardRows=next24.map(function(hour){return hourlyDrivingHazards(hour);});
+  var flooding=hazardRows.some(function(hazard){return hazard.flooding;});
+  var freezing=hazardRows.some(function(hazard){return hazard.freezing;});
+  var thunderstorm=hazardRows.some(function(hazard){return hazard.thunderstorm;});
+  var fog=hazardRows.some(function(hazard){return hazard.labels.indexOf('Fog/mist')!==-1;});
+  var gusts=hazardRows.some(function(hazard){return hazard.labels.indexOf('Gusts 30+ mph')!==-1;});
+  var heavyRain=hazardRows.some(function(hazard){return hazard.labels.indexOf('Heavy rain')!==-1;});
+  var text='';
+  if(totalSnow>=0.01){
+    var firstHour=Number((/T(\d{2}):/.exec(snowHours[0].timeKey||'')||[])[1]);
+    var lastHour=Number((/T(\d{2}):/.exec(snowHours[snowHours.length-1].timeKey||'')||[])[1]);
+    var firstParts=/^(\d{4})-(\d{2})-(\d{2})T(\d{2})/.exec(snowHours[0].timeKey||'');
+    var lastParts=/^(\d{4})-(\d{2})-(\d{2})T(\d{2})/.exec(snowHours[snowHours.length-1].timeKey||'');
+    var spanHours=firstParts&&lastParts?(Date.UTC(+lastParts[1],+lastParts[2]-1,+lastParts[3],+lastParts[4])-Date.UTC(+firstParts[1],+firstParts[2]-1,+firstParts[3],+firstParts[4]))/3600000+1:1;
+    var period=spanHours>=12?'through much of the next 24 hours':firstHour>=18||firstHour<6?'overnight':firstHour<12?'this morning':firstHour<17?'this afternoon':'this evening';
+    var peakRate=Math.max.apply(null,snowHours.map(function(hour){return hour.snowfallInches;}));
+    var intensity=totalSnow<0.1?'A trace of':peakRate<0.15?'Light':peakRate<0.3?'Steady':'Heavy';
+    var endingHour=Number.isFinite(lastHour)?formatForecastHour('T'+String((lastHour+1)%24).padStart(2,'0')+':00'):'';
+    var sameSnowDate=lastParts&&firstParts&&lastParts[1]===firstParts[1]&&lastParts[2]===firstParts[2]&&lastParts[3]===firstParts[3];
+    var endDay=sameSnowDate?'':'tomorrow at ';
+    text=intensity+' snow '+period+' ('+totalSnow.toFixed(totalSnow<0.1?2:1)+' in.)'+(endingHour?', tapering off by '+endDay+endingHour:'');
+  }else{
+    var condition=next24.length?String(cText(next24[0].code)).toLowerCase():'variable conditions';
+    text='No snow expected in the next 24 hours, with '+condition+' conditions';
+    if(Number.isFinite(lowTemp)&&Number.isFinite(highTemp)) text+=' and temperatures from '+Math.round(lowTemp)+'°F to '+Math.round(highTemp)+'°F';
+  }
+  var travelNote='';
+  if(flooding) travelNote='avoid flooded roads under an active local flood alert';
+  else if(thunderstorm) travelNote='thunderstorms may make driving hazardous';
+  else if(freezing) travelNote='freezing precipitation may make roads slick';
+  else if(fog) travelNote='fog or mist may reduce visibility';
+  else if(recentRoadConditions.risk) travelNote='watch for slick spots after recent snow as temperatures stay below freezing';
+  else if(totalSnow>=0.01&&Number.isFinite(lowTemp)&&lowTemp<=32) travelNote='watch for slick spots as temperatures '+(Number.isFinite(currentTemperatureF)&&lowTemp<currentTemperatureF?'drop to ':'stay near ')+Math.round(lowTemp)+'°F';
+  else if(heavyRain) travelNote='heavy rain may reduce visibility and traction';
+  else if(gusts) travelNote='strong gusts may affect high-profile vehicles';
+  summary.textContent=text+(travelNote?'; '+travelNote:'')+'.';
 }
 function renderHourly(){
   if((!hourlyData || hourlyData.length===0)&&(!nwsHourlyData || nwsHourlyData.length===0)){
@@ -2389,6 +2484,7 @@ function renderHourly(){
   var note=document.getElementById('hourly24Note'); if(note){ var snowHours=nowHours.filter(hourHasSnow).length; var range=temperatureRange(nowHours); note.textContent=nowHours.some(function(x){return x.officialSource;})?'Official NWS hourly forecast for '+currentLoc.name+' next 24 hours: '+range+'. Snow is mentioned in '+snowHours+' of '+nowHours.length+' periods; hourly snowfall amounts are not provided.':'24-hour model forecast for '+currentLoc.name+': '+range+'. Snow hours: '+snowHours+' of '+nowHours.length+'. Snowfall guidance is model-based; see Calendar for storm outlook.'; }
   renderSnowHourlyGraph();
   updateFutureOverview();
+  updateNowTakeaway();
 }
 
 function median(values){
@@ -3069,6 +3165,10 @@ var scanning=false;
 async function runScanner(btn){
   if(scanning) return; scanning=true;
   var currentDataAvailable=false;
+  hourlyForecastStatus='pending';
+  recentRoadConditions={status:'pending',snowfallInches:null,freezingTemp:false,risk:false};
+  currentTemperatureF=null;
+  updateNowTakeaway();
   weatherCacheUsedDuringScan=false;
   weatherCacheOldestSavedAt=0;
   calendarModelAvailability={ecmwf:false,gfs:false,icon:false};
@@ -3149,8 +3249,11 @@ async function runScanner(btn){
   setProgress(3,5,'ICON complete. Current weather next.'); updateAverage();
   setStatus('current','loading'); setStatusLine('rescanStatus','Step 4 of 5: Checking current weather, hourly forecast, and U.S. NWS data for '+currentLoc.name+'. Please wait.', 'loading');
   try{
-    var j4=await fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,relative_humidity_2m,precipitation,precipitation_probability,snowfall,weather_code,is_day,wind_gusts_10m&daily=temperature_2m_max,temperature_2m_min,snowfall_sum,weather_code,precipitation_probability_max&timezone=auto&forecast_days=16&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch',7000);
+    var j4=await fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,relative_humidity_2m,precipitation,precipitation_probability,snowfall,weather_code,is_day,wind_gusts_10m&daily=temperature_2m_max,temperature_2m_min,snowfall_sum,weather_code,precipitation_probability_max&timezone=auto&forecast_days=16&past_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch',7000);
     if(!j4||!j4.current||typeof j4.current!=='object') throw new Error('Current conditions are missing from the forecast response.');
+    if(j4.timezone) currentLoc.timeZone=j4.timezone;
+    var forecastHourKey=localForecastHourKey(new Date(),j4.timezone||currentLoc.timeZone);
+    var firstForecastHourIndex=j4.hourly&&Array.isArray(j4.hourly.time)?j4.hourly.time.findIndex(function(timeKey){return typeof timeKey==='string'&&timeKey>=forecastHourKey;}):-1;
     currentDataAvailable=true;
     if(LAT===Number(currentLoc.lat)&&LON===Number(currentLoc.lon)){
       if(Number.isFinite(j4.elevation)){currentLoc.elevation=j4.elevation;saveLoc();updateLocationLabels();}
@@ -3167,6 +3270,7 @@ async function runScanner(btn){
     bestMatchSnowData={};
     if(j4.daily&&Array.isArray(j4.daily.time)&&Array.isArray(j4.daily.snowfall_sum)){
       j4.daily.time.forEach(function(dateStr,index){
+        if(dateStr<forecastHourKey.slice(0,10)) return;
         var amountIn=snowfallToInches(j4.daily.snowfall_sum[index],j4.daily_units&&j4.daily_units.snowfall_sum);
         if(Number.isFinite(amountIn)) bestMatchSnowData[dateStr]=amountIn;
       });
@@ -3175,23 +3279,48 @@ async function runScanner(btn){
     bestMatchSnowError=bestMatchSnowStatus==='error'?'No numeric daily snowfall values were returned in a supported unit ('+((j4.daily_units&&j4.daily_units.snowfall_sum)||'unknown')+').':'';
     renderCalendar();
     var cur=j4.current;
+    currentTemperatureF=Number.isFinite(cur.temperature_2m)?cur.temperature_2m:null;
     currentApparentTemperature=Number.isFinite(cur.apparent_temperature)?cur.apparent_temperature:null;
     var ct=safeEl('curTemp'); if(ct) ct.textContent=Math.round(cur.temperature_2m)+'\u00B0';
     var cc=safeEl('curCond'); if(cc) cc.textContent=cText(cur.weather_code);
     var cf=safeEl('curFeels'); if(cf) cf.textContent=Number.isFinite(currentApparentTemperature)?Math.round(currentApparentTemperature)+'\u00B0':'Unavailable';
     var snowNow=false;
-    if(j4.hourly && j4.hourly.snowfall){ for(var si=0;si<Math.min(3,j4.hourly.snowfall.length);si++){ if(j4.hourly.snowfall[si]>0) snowNow=true; } }
+    if(j4.hourly&&j4.hourly.snowfall&&firstForecastHourIndex>=0){for(var si=firstForecastHourIndex;si<Math.min(firstForecastHourIndex+3,j4.hourly.snowfall.length);si++){if(j4.hourly.snowfall[si]>0)snowNow=true;}}
     updateWeatherMode(cur.weather_code,cur.temperature_2m,snowNow,cur.is_day);
     var rc=safeEl('result-current'); if(rc) rc.textContent='Current weather for '+currentLoc.name+': '+Math.round(cur.temperature_2m)+'\u00B0, '+cText(cur.weather_code)+'. Feels like '+Math.round(cur.apparent_temperature)+'\u00B0. Wind '+Math.round(cur.wind_speed_10m)+' mph. Humidity '+cur.relative_humidity_2m+' percent.';
     var ut=safeEl('updatedText'); if(ut) ut.textContent='Scan complete for '+currentLoc.name+': '+new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-    if(j4.hourly && j4.hourly.time){
-      var baseDate=new Date(j4.hourly.time[0]); var newHourly=[];
-      for(var hi=0; hi<Math.min(48, j4.hourly.time.length); hi++){ var ht=new Date(j4.hourly.time[hi]); var isTomH = ht.getDate()!==baseDate.getDate(); newHourly.push({time:ht,timeKey:j4.hourly.time[hi],temp:j4.hourly.temperature_2m[hi],code:j4.hourly.weather_code[hi],isDay:j4.hourly.is_day[hi],prob:j4.hourly.precipitation_probability[hi]||0,snow:j4.hourly.snowfall[hi]||0,snowfallInches:snowfallToInches(j4.hourly.snowfall[hi],j4.hourly_units&&j4.hourly_units.snowfall),windGustMph:j4.hourly.wind_gusts_10m&&j4.hourly.wind_gusts_10m[hi],isTomorrow:isTomH}); }
-      hourlyData=newHourly; renderHourly(); scanHourlySnowModels(LAT,LON);
+    if(j4.hourly&&Array.isArray(j4.hourly.time)&&firstForecastHourIndex>=0){
+      var firstForecastDateKey=j4.hourly.time[firstForecastHourIndex].slice(0,10);
+      var newHourly=[];
+      for(var hi=firstForecastHourIndex;hi<Math.min(firstForecastHourIndex+48,j4.hourly.time.length);hi++){
+        var hourKey=j4.hourly.time[hi],ht=new Date(hourKey),isTomH=hourKey.slice(0,10)!==firstForecastDateKey;
+        newHourly.push({time:ht,timeKey:hourKey,temp:j4.hourly.temperature_2m[hi],code:j4.hourly.weather_code[hi],isDay:j4.hourly.is_day[hi],prob:j4.hourly.precipitation_probability[hi]||0,snow:j4.hourly.snowfall[hi]||0,snowfallInches:snowfallToInches(j4.hourly.snowfall[hi],j4.hourly_units&&j4.hourly_units.snowfall),windGustMph:j4.hourly.wind_gusts_10m&&j4.hourly.wind_gusts_10m[hi],isTomorrow:isTomH});
+      }
+      var recentStartIndex=Math.max(0,firstForecastHourIndex-24),recentSnowfall=0,recentCoverage=0,belowFreezingSoon=Number.isFinite(cur.temperature_2m)&&cur.temperature_2m<=32;
+      for(var ri=recentStartIndex;ri<firstForecastHourIndex;ri++){
+        var recentSnow=snowfallToInches(j4.hourly.snowfall[ri],j4.hourly_units&&j4.hourly_units.snowfall);
+        if(Number.isFinite(recentSnow)){recentSnowfall+=Math.max(0,recentSnow);recentCoverage++;}
+      }
+      if(Array.isArray(j4.hourly.temperature_2m)){
+        for(var ti=firstForecastHourIndex;ti<Math.min(firstForecastHourIndex+6,j4.hourly.temperature_2m.length);ti++){
+          if(Number.isFinite(j4.hourly.temperature_2m[ti])&&j4.hourly.temperature_2m[ti]<=32) belowFreezingSoon=true;
+        }
+      }
+      recentRoadConditions={status:recentCoverage>=18?'ready':'unavailable',snowfallInches:recentCoverage>=18?recentSnowfall:null,freezingTemp:belowFreezingSoon,risk:recentCoverage>=18&&recentSnowfall>=0.1&&belowFreezingSoon};
+      hourlyForecastStatus=newHourly.length?'ready':'unavailable';
+      hourlyData=newHourly;
+      renderHourly();
+      scanHourlySnowModels(LAT,LON);
       var hn=safeEl('hourlyLiveNote'); if(hn) hn.textContent='Live 48-hour forecast updated for '+currentLoc.name+'.';
+    }else{
+      hourlyForecastStatus='unavailable';
+      recentRoadConditions={status:'unavailable',snowfallInches:null,freezingTemp:false,risk:false};
+      renderHourly();
     }
     setStatus('current','done');
   }catch(e){
+    hourlyForecastStatus='unavailable';
+    recentRoadConditions={status:'unavailable',snowfallInches:null,freezingTemp:false,risk:false};
     if(LAT===Number(currentLoc.lat)&&LON===Number(currentLoc.lon)){
       localWintryForecastStatus='failed';
       localWintryForecastError=requestErrorText(e);
@@ -3515,6 +3644,7 @@ async function fetchWeatherAlerts(force){
   if(list) list.innerHTML='';
   if(chip) chip.textContent='Checking alerts...';
   activeWeatherAlerts=[];
+  renderHourly();
   if(countryCode==='US'){
     if(title) title.textContent='NWS Active Alerts';
     if(summary) summary.textContent='Checking official NWS alerts for '+locationName+'...';
@@ -3557,11 +3687,13 @@ async function fetchWeatherAlerts(force){
         }
       }
       if(chip) chip.textContent=activeWeatherAlerts.length===0?'No active NWS alerts':activeWeatherAlerts.length+' active NWS alert'+(activeWeatherAlerts.length===1?'':'s');
+      renderHourly();
     }catch(error){
       if(!isCurrentRequest()) return;
       if(summary) summary.textContent='NWS alerts unavailable. Try refreshing or visit weather.gov.';
       if(list) list.innerHTML='<p style="font-size:13px">The National Weather Service alert feed could not be reached.</p>';
       if(chip) chip.textContent='NWS alerts unavailable';
+      renderHourly();
     }
     return;
   }
@@ -3614,12 +3746,14 @@ async function fetchWeatherAlerts(force){
       }
       if(chip) chip.textContent=activeWeatherAlerts.length===0?'No active Hong Kong warnings':
         activeWeatherAlerts.length+' active HKO warning'+(activeWeatherAlerts.length===1?'':'s');
+      renderHourly();
     }catch(error){
       if(!isCurrentRequest()) return;
       if(summary) summary.textContent='Hong Kong warning data is unavailable. Check the Hong Kong Observatory directly.';
       if(list) list.innerHTML='<p style="font-size:13px">The official warning feed could not be reached. '+
         '<a href="https://www.hko.gov.hk/en/" target="_blank" rel="noopener">Open Hong Kong Observatory</a>.</p>';
       if(chip) chip.textContent='HKO warnings unavailable';
+      renderHourly();
     }
     return;
   }
@@ -3656,9 +3790,11 @@ async function fetchWeatherAlerts(force){
       }
       if(chip) chip.textContent=activeWeatherAlerts.length===0?'No active Environment Canada alerts':
         activeWeatherAlerts.length+' active Canadian alert'+(activeWeatherAlerts.length===1?'':'s');
+      renderHourly();
     }catch(error){
       if(!isCurrentRequest()) return;
       showInternationalAlertFallback('Environment Canada alert data is temporarily unavailable for '+locationName+'.',agency);
+      renderHourly();
     }
     return;
   }
@@ -3674,6 +3810,7 @@ async function fetchWeatherAlerts(force){
     if(!result.supported){
       var authorityName=agency?agency.name:(currentLoc.country?'the weather authority for '+currentLoc.country:'the local weather authority');
       showInternationalAlertFallback('Live alerts are not available in this app for '+locationName+'. Check '+authorityName+' for current warnings.',agency);
+      renderHourly();
       return;
     }
     activeWeatherAlerts=result.alerts;
@@ -3713,9 +3850,11 @@ async function fetchWeatherAlerts(force){
       }
     }
     if(chip) chip.textContent=activeWeatherAlerts.length===0?'No active local warnings':activeWeatherAlerts.length+' active warning'+(activeWeatherAlerts.length===1?'':'s');
+    renderHourly();
   }catch(error){
     if(!isCurrentRequest()) return;
     showInternationalAlertFallback('International warning data is temporarily unavailable for '+locationName+'.',agency);
+    renderHourly();
   }
 }
 function escapeHTML(value){
